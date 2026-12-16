@@ -24,8 +24,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Cache-first for Vite content-hashed assets
-  if (url.pathname.startsWith('/assets/')) {
+  // Cache-first for Vite content-hashed assets, fonts, and hero images
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/fonts/') ||
+    url.pathname.startsWith('/images/')
+  ) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>

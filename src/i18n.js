@@ -25,6 +25,9 @@ export const TRANSLATIONS = {
     home: {
       badge: 'Health & Wellness · Field Ready',
       title: 'Every woman has a Durga in her',
+      heroPart1: 'ASHA',
+      heroPart2: 'A Durga in disguise.',
+      workerAlt: 'Portrait of an Indian ASHA community health worker in a crimson saree holding her visit register.',
       subtitle: 'Speak the visit. We write the record.',
       primaryCta: 'Start a visit',
       secondaryCta: 'Open Dashboard',
@@ -201,6 +204,9 @@ export const TRANSLATIONS = {
     home: {
       badge: 'स्वास्थ्य और कल्याण · फ़ील्ड के लिए तैयार',
       title: 'हर महिला में एक दुर्गा है',
+      heroPart1: 'आशा',
+      heroPart2: 'दुर्गा का रूप।',
+      workerAlt: 'लाल साड़ी में विज़िट रजिस्टर पकड़े हुए भारतीय आशा स्वास्थ्य कार्यकर्ता।',
       subtitle: 'विज़िट बोलें। हम रिकॉर्ड लिखते हैं।',
       primaryCta: 'विज़िट शुरू करें',
       secondaryCta: 'डैशबोर्ड खोलें',
@@ -377,6 +383,9 @@ export const TRANSLATIONS = {
     home: {
       badge: 'આરોગ્ય અને સુખાકારી · ફિલ્ડ માટે તૈયાર',
       title: 'દરેક સ્ત્રીમાં એક દુર્ગા છે',
+      heroPart1: 'આશા',
+      heroPart2: 'દુર્ગાનું સ્વરૂપ.',
+      workerAlt: 'લાલ સાડીમાં મુલાકાત રજિસ્ટર સાથે ભારતીય આશા આરોગ્ય કાર્યકર.',
       subtitle: 'મુલાકાત બોલો. અમે રેકોર્ડ લખીએ છીએ.',
       primaryCta: 'મુલાકાત શરૂ કરો',
       secondaryCta: 'ડેશબોર્ડ ખોલો',
