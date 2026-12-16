@@ -24,14 +24,14 @@ export function NavBar({ items, leading, trailing, className }: NavBarProps) {
     <nav
       aria-label="Primary"
       className={cn(
-        'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[96vw]',
+        'fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[96vw]',
         className
       )}
     >
-      <div className="tubelight-dock flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full backdrop-blur-xl overflow-x-auto max-w-[96vw]">
+      <div className="tubelight-dock flex flex-wrap md:flex-nowrap items-center justify-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-[26px] md:rounded-full backdrop-blur-xl">
         {leading && <div className="hidden lg:flex items-center pl-1.5 pr-1 shrink-0">{leading}</div>}
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {items.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -46,11 +46,11 @@ export function NavBar({ items, leading, trailing, className }: NavBarProps) {
                 aria-label={item.name}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'relative cursor-pointer text-sm font-semibold px-3 sm:px-4 py-2 rounded-full transition-colors flex items-center gap-1.5 min-h-[42px] shrink-0',
+                  'relative cursor-pointer font-semibold px-2.5 sm:px-3.5 py-1.5 rounded-full transition-colors flex items-center gap-1.5 min-h-[40px] shrink-0',
                   isActive ? 'tubelight-active' : 'tubelight-idle'
                 )}
               >
-                <Icon size={18} strokeWidth={2.3} aria-hidden="true" />
+                <Icon size={17} strokeWidth={2.3} aria-hidden="true" />
                 <span className="hidden md:inline">{item.name}</span>
                 {isActive && (
                   <motion.div
@@ -76,7 +76,7 @@ export function NavBar({ items, leading, trailing, className }: NavBarProps) {
         </div>
 
         {trailing && (
-          <div className="flex items-center gap-1.5 pl-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 pl-1 shrink-0">
             {trailing}
           </div>
         )}

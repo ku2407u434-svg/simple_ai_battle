@@ -98,7 +98,7 @@ export default function Navbar() {
         <div className="auth-pill">
           <span className="auth-name">
             <User size={14} aria-hidden="true" />
-            <span className="hidden xl:inline">
+            <span className="hidden md:inline">
               {profile?.name || user.displayName || user.email}
             </span>
           </span>
@@ -109,7 +109,7 @@ export default function Navbar() {
             aria-label={t.nav.logout}
           >
             <LogOut size={14} aria-hidden="true" />
-            <span className="hidden xl:inline">{t.nav.logout}</span>
+            <span className="hidden lg:inline">{t.nav.logout}</span>
           </button>
         </div>
       ) : (

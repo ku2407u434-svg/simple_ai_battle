@@ -1,84 +1,5 @@
 @import "tailwindcss";
 
-:root[data-theme='dark'] {
-  --bg: var(--color-bg);
-  --surface: var(--color-surface);
-  --surface-subtle: var(--color-urgent-bg);
-  --border: var(--color-border-subtle);
-  --text: var(--color-text);
-  --muted: var(--color-text-muted);
-  --accent: var(--color-red);
-  --accent-hover: var(--color-red-hover);
-  --accent-text: var(--color-on-red);
-  --accent-soft: var(--color-urgent-bg);
-  --danger: var(--color-red);
-  --danger-bg: var(--color-urgent-bg);
-  --success: var(--color-success);
-  --success-bg: var(--color-success-bg);
-}
-
-:root[data-theme='hc'] {
-  --bg: var(--color-bg);
-  --surface: var(--color-surface);
-  --surface-subtle: var(--color-surface);
-  --border: var(--color-border-subtle);
-  --text: var(--color-text);
-  --muted: var(--color-text-muted);
-  --accent: var(--color-red);
-  --accent-hover: var(--color-red-hover);
-  --accent-text: var(--color-on-red);
-  --accent-soft: var(--color-surface);
-  --danger: var(--color-red);
-  --danger-bg: var(--color-surface);
-  --success: var(--color-success);
-  --success-bg: var(--color-surface);
-}
-
-:root {
-  --bg: var(--color-bg);
-  --surface: var(--color-surface);
-  --surface-subtle: var(--color-urgent-bg);
-  --border: var(--color-border-subtle);
-  --text: var(--color-text);
-  --muted: var(--color-text-muted);
-  --accent: var(--color-red);
-  --accent-hover: var(--color-red-hover);
-  --accent-text: var(--color-on-red);
-  --accent-soft: var(--color-urgent-bg);
-  --danger: var(--color-red);
-  --danger-bg: var(--color-urgent-bg);
-  --success: var(--color-success);
-  --success-bg: var(--color-success-bg);
-  --radius: var(--radius-card);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-::selection {
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', 'Noto Sans Gujarati', sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 
 .container {
   width: 100%;
@@ -103,7 +24,7 @@ a {
 .navbar {
   position: relative;
   z-index: 20;
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 /* Use direct tokens from tokens.css so dark and hc themes cascade cleanly */
@@ -164,7 +85,7 @@ a {
   flex-direction: column;
   gap: 0.9rem;
   padding: 0.75rem 0 1rem;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .nav-collapse.open {
@@ -182,13 +103,13 @@ a {
   border-radius: 7px;
   font-size: 0.95rem;
   font-weight: 500;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .nav-links a:hover,
 .nav-links a.active {
-  color: var(--text);
-  background: var(--surface-subtle);
+  color: var(--color-text);
+  background: var(--color-urgent-bg);
 }
 
 .nav-controls {
@@ -203,14 +124,14 @@ a {
   border: var(--border-control-width) solid var(--color-border-control);
   border-radius: 9999px;
   overflow: hidden;
-  background: var(--surface-subtle);
+  background: var(--color-urgent-bg);
   padding: 2px;
 }
 
 .segmented button {
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--color-text-muted);
   padding: 0.3rem 0.65rem;
   font-size: 0.82rem;
   font-weight: 600;
@@ -220,8 +141,8 @@ a {
 }
 
 .segmented button.active {
-  background: var(--surface);
-  color: var(--text);
+  background: var(--color-surface);
+  color: var(--color-text);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
@@ -233,8 +154,8 @@ a {
   min-height: 44px;
   border: var(--border-control-width) solid var(--color-border-control);
   border-radius: 9999px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--color-surface);
+  color: var(--color-text);
   cursor: pointer;
   box-shadow: 0 4px 14px -4px rgba(31, 26, 26, 0.08);
 }
@@ -244,9 +165,9 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.25rem 0.4rem 0.25rem 0.65rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 999px;
-  background: var(--surface-subtle);
+  background: var(--color-urgent-bg);
   font-size: 0.85rem;
 }
 
@@ -263,7 +184,7 @@ a {
   gap: 0.3rem;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--color-text-muted);
   cursor: pointer;
   font-size: 0.82rem;
   padding: 0.25rem 0.45rem;
@@ -271,8 +192,8 @@ a {
 }
 
 .btn-ghost-sm:hover {
-  color: var(--text);
-  background: var(--surface);
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 /* Buttons & Floating G2-Curve Bubbles */
@@ -307,12 +228,12 @@ a {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--color-red);
+  color: var(--color-on-red);
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--color-red-hover);
 }
 
 .btn-primary:disabled {
@@ -321,18 +242,18 @@ a {
 }
 
 .btn-secondary {
-  background: var(--surface);
-  border-color: var(--border);
-  color: var(--text);
+  background: var(--color-surface);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text);
 }
 
 .btn-secondary:hover {
-  background: var(--surface-subtle);
+  background: var(--color-urgent-bg);
 }
 
 .card {
-  background: var(--surface);
-  border: var(--border-width) solid var(--border);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   padding: 1.5rem;
   box-shadow: 0 10px 30px -12px rgba(31, 26, 26, 0.08);
@@ -350,24 +271,6 @@ a {
   margin: 0 auto;
 }
 
-h1 {
-  margin: 0 0 0.65rem;
-  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-h2 {
-  margin: 0 0 0.65rem;
-  font-size: 1.25rem;
-  line-height: 1.3;
-}
-
-h3 {
-  margin: 0 0 0.45rem;
-  font-size: 1.05rem;
-}
-
 p {
   margin: 0 0 0.85rem;
 }
@@ -378,20 +281,20 @@ p:last-child {
 
 .lead {
   font-size: 1.05rem;
-  color: var(--muted);
+  color: var(--color-text-muted);
   max-width: 60ch;
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .badge {
   display: inline-block;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--color-urgent-bg);
+  color: var(--color-red);
   font-size: 0.8rem;
   font-weight: 600;
   margin-bottom: 0.85rem;
@@ -417,21 +320,21 @@ p:last-child {
   margin-bottom: 0.75rem;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--color-red);
 }
 
 .preview-quote {
   font-size: 0.98rem;
   padding: 0.85rem;
   border-radius: 8px;
-  background: var(--surface-subtle);
+  background: var(--color-urgent-bg);
   margin-bottom: 1rem;
 }
 
@@ -444,7 +347,7 @@ p:last-child {
 
 .preview-fields dt {
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .preview-fields dd {
@@ -466,8 +369,8 @@ p:last-child {
   width: 38px;
   height: 38px;
   border-radius: 8px;
-  background: var(--surface-subtle);
-  color: var(--accent);
+  background: var(--color-urgent-bg);
+  color: var(--color-red);
   margin-bottom: 0.85rem;
 }
 
@@ -483,8 +386,8 @@ p:last-child {
   display: inline-block;
   padding: 0.1rem 0.5rem;
   border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--color-urgent-bg);
+  color: var(--color-red);
   font-weight: 600;
   font-size: 0.85rem;
 }
@@ -520,8 +423,8 @@ p:last-child {
   padding: 0.65rem 1.1rem;
   border: var(--border-control-width) solid var(--color-border-control);
   border-radius: 9999px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -531,14 +434,14 @@ p:last-child {
   padding: 0.85rem 1.1rem;
   border: var(--border-control-width) solid var(--color-border-control);
   border-radius: 22px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
 }
 
 .hint {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--color-text-muted);
 }
 
 .alert {
@@ -548,20 +451,20 @@ p:last-child {
 }
 
 .alert-error {
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: var(--color-urgent-bg);
+  color: var(--color-red);
 }
 
 .alert-success {
-  background: var(--success-bg);
-  color: var(--success);
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 
 .link-btn {
   margin-top: 1rem;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--color-red);
   font: inherit;
   font-weight: 600;
   font-size: 0.9rem;
@@ -614,7 +517,7 @@ p:last-child {
   align-items: center;
   gap: 0.75rem;
   margin: 1rem 0;
-  color: var(--muted);
+  color: var(--color-text-muted);
   font-size: 0.82rem;
 }
 
@@ -623,17 +526,17 @@ p:last-child {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--border);
+  background: var(--color-border-subtle);
 }
 
 .field select {
   width: 100%;
   min-height: 44px;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-bg);
+  color: var(--color-text);
   font: inherit;
 }
 
@@ -650,7 +553,7 @@ p:last-child {
 .checkbox-row input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  accent-color: var(--color-red);
 }
 
 .stat-card {
@@ -661,7 +564,7 @@ p:last-child {
 
 .stat-label {
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--color-text-muted);
   font-weight: 600;
 }
 
@@ -672,7 +575,7 @@ p:last-child {
 }
 
 .stat-danger {
-  color: var(--danger);
+  color: var(--color-red);
 }
 
 .visit-list {
@@ -708,8 +611,8 @@ p:last-child {
 .type-chip {
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  background: var(--color-urgent-bg);
+  border: 1px solid var(--color-border-subtle);
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -720,15 +623,15 @@ p:last-child {
   gap: 0.3rem;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: var(--color-urgent-bg);
+  color: var(--color-red);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .visit-summary {
   margin: 0;
-  color: var(--text);
+  color: var(--color-text);
 }
 
 .visit-meta {
@@ -736,12 +639,12 @@ p:last-child {
   align-items: center;
   gap: 0.4rem;
   font-size: 0.86rem;
-  color: var(--muted);
+  color: var(--color-text-muted);
   margin: 0;
 }
 
 .btn-danger {
-  background: var(--danger);
+  background: var(--color-red);
   color: #ffffff;
 }
 
@@ -781,8 +684,8 @@ p:last-child {
   top: 0;
   z-index: 50;
   padding: 0.65rem 1rem;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--color-red);
+  color: var(--color-on-red);
   font-weight: 600;
   border-radius: 0 0 8px 0;
 }
@@ -811,14 +714,15 @@ p:last-child {
   padding: 0.45rem 1rem;
   border: var(--border-control-width) solid var(--color-border-control);
   border-radius: 9999px;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.9rem;
 }
 
 .tubelight-dock {
-  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   border: none;
   box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.24), 0 4px 12px -2px rgba(0, 0, 0, 0.1);
 }
@@ -909,7 +813,7 @@ p:last-child {
   margin-top: auto;
   border-top: var(--border-width) solid var(--color-border-subtle);
   padding: 1.35rem 0 5.75rem;
-  background: var(--surface);
+  background: var(--color-surface);
 }
 
 .footer-inner {

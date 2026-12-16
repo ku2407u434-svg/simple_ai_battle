@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -8,20 +8,39 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 const AuthContext = createContext(null);
 const googleProvider = new GoogleAuthProvider();
+const pendingSignups = new Map();
 
 async function ensureUserProfile(fbUser, overrideName) {
+  const emailKey = (fbUser.email || '').trim().toLowerCase();
+  const pendingName = emailKey ? pendingSignups.get(emailKey) : '';
+  const preferredName = (overrideName || pendingName || fbUser.displayName || '').trim();
+  const emailPrefix = fbUser.email?.split('@')[0] || '';
+
   const ref = doc(db, 'users', fbUser.uid);
   const snap = await getDoc(ref);
   if (snap.exists()) {
-    return snap.data();
+    const existing = snap.data();
+    if (
+      preferredName &&
+      (!existing.name || existing.name === emailPrefix) &&
+      existing.name !== preferredName
+    ) {
+      try {
+        await updateDoc(ref, { name: preferredName });
+        return { ...existing, name: preferredName };
+      } catch {
+        return { ...existing, name: preferredName };
+      }
+    }
+    return existing;
   }
-  const fallbackName =
-    overrideName || fbUser.displayName || fbUser.email?.split('@')[0] || 'Worker';
+
+  const fallbackName = preferredName || emailPrefix || 'Worker';
   const profileData = {
     name: fallbackName,
     email: fbUser.email || '',
@@ -36,6 +55,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const pendingNameRef = useRef(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
@@ -43,6 +63,11 @@ export function AuthProvider({ children }) {
       if (!fbUser) {
         setProfile(null);
         setLoading(false);
+        return;
+      }
+      const emailKey = (fbUser.email || '').trim().toLowerCase();
+      // Wait for signup() to finish writing displayName + profile doc
+      if (pendingNameRef.current || (emailKey && pendingSignups.has(emailKey))) {
         return;
       }
       try {
@@ -62,11 +87,25 @@ export function AuthProvider({ children }) {
   }, []);
 
   async function signup(name, email, password) {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: name });
-    const data = await ensureUserProfile(cred.user, name);
-    setProfile(data);
-    return cred.user;
+    const cleanName = String(name || '').trim();
+    const emailKey = String(email || '').trim().toLowerCase();
+    pendingNameRef.current = cleanName;
+    if (emailKey && cleanName) {
+      pendingSignups.set(emailKey, cleanName);
+    }
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: cleanName });
+      const data = await ensureUserProfile(cred.user, cleanName);
+      setProfile(data);
+      setLoading(false);
+      return cred.user;
+    } finally {
+      pendingNameRef.current = null;
+      if (emailKey) {
+        pendingSignups.delete(emailKey);
+      }
+    }
   }
 
   async function login(email, password) {
