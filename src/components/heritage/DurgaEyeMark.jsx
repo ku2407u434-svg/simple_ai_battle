@@ -1,22 +1,30 @@
 export default function DurgaEyeMark() {
   return (
     <svg
-      width="36"
-      height="22"
-      viewBox="0 0 36 22"
+      width="38"
+      height="26"
+      viewBox="0 0 38 26"
       fill="none"
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="18" cy="3.2" r="1.8" fill="var(--color-red)" />
+      {/* Crown of Warli triangles & dots above the Durga eye */}
+      <polygon points="8,11 10.5,6.5 13,11" stroke="currentColor" strokeWidth="1.2" fill="none" />
+      <polygon points="13.5,9.5 16,4.8 18.5,9.5" stroke="currentColor" strokeWidth="1.2" fill="none" />
+      <polygon points="19.5,9.5 22,4.8 24.5,9.5" stroke="currentColor" strokeWidth="1.2" fill="none" />
+      <polygon points="25,11 27.5,6.5 30,11" stroke="currentColor" strokeWidth="1.2" fill="none" />
+      <circle cx="10.5" cy="4.2" r="1" fill="var(--color-red)" />
+      <circle cx="16" cy="2.5" r="1.1" fill="var(--color-red)" />
+      <circle cx="22" cy="2.5" r="1.1" fill="var(--color-red)" />
+      <circle cx="27.5" cy="4.2" r="1" fill="var(--color-red)" />
+      {/* Almond eye & iris */}
       <path
-        d="M3 13C8 6.5 28 6.5 33 13C28 18.5 8 18.5 3 13Z"
+        d="M4 17C9 10.5 29 10.5 34 17C29 22.5 9 22.5 4 17Z"
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinejoin="round"
       />
-      <path d="M1 12.2L4.2 13M35 12.2L31.8 13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="18" cy="12.5" r="3.2" fill="currentColor" />
+      <circle cx="19" cy="16.5" r="3.2" fill="currentColor" />
     </svg>
   );
 }

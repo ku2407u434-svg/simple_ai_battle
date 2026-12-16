@@ -1141,3 +1141,18 @@ p:last-child {
     grid-template-columns: 0.42fr 0.58fr;
   }
 }
+
+.leaf-divider {
+  display: block;
+  margin: 0 auto;
+  color: var(--color-red);
+}
+
+.mic-hero-btn[data-state='ready']::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  border: 2px dashed var(--color-red);
+  opacity: 0.55;
+}

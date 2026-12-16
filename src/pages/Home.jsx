@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { HeritageHeadingReveal, useWarliEntrance } from '../components/motion/GsapAnimations';
 import { WarliVillageWalk } from '../components/heritage/WarliArt';
-import LaalPaarBorder from '../components/heritage/LaalPaarBorder';
+import LaalPaarBorder, { HeritageLeafDivider } from '../components/heritage/LaalPaarBorder';
 
 export default function Home() {
   const { user } = useAuth();
@@ -36,6 +36,8 @@ export default function Home() {
         </div>
         <LaalPaarBorder flip />
       </section>
+
+      <HeritageLeafDivider />
 
       <section className="section">
         <h2>{t.home.howTitle}</h2>
