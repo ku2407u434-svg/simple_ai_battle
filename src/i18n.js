@@ -2,6 +2,8 @@ export const TRANSLATIONS = {
   en: {
     brand: 'ASHA Voice',
     tagline: 'Spoken field notes turned into clear follow-ups.',
+    skipToContent: 'Skip to main content',
+    loading: 'Loading…',
     nav: {
       home: 'Home',
       about: 'About',
@@ -27,6 +29,9 @@ export const TRANSLATIONS = {
         'ASHA workers record quick notes in Gujarati, Hindi, or English. AI structures the patient details, and supervisors see urgent follow-ups right away.',
       primaryCta: 'Start a Visit Note',
       secondaryCta: 'Sign In to Dashboard',
+      sampleLabel: 'Sample Visit Draft',
+      samplePatient: 'Patient',
+      sampleFollowUp: 'Follow-up',
       howTitle: 'How it works',
       steps: [
         {
@@ -116,6 +121,7 @@ export const TRANSLATIONS = {
       viewDashboard: 'View on Dashboard',
       draftRestored: 'Restored your unsaved draft from this device.',
       clearDraft: 'Clear draft',
+      audioPreviewLabel: 'Recorded audio preview',
       errorRequired: 'Please enter patient name and visit summary.',
     },
     dashboard: {
@@ -130,6 +136,8 @@ export const TRANSLATIONS = {
       filterAll: 'All',
       filterUrgent: 'Urgent',
       filterFollowUp: 'Follow-ups',
+      searchPlaceholder: 'Search patient or summary…',
+      exportCsvBtn: 'Export CSV',
       empty: 'No matching visits yet. Record your first visit note to see it here.',
       urgentBadge: 'Urgent',
       overdueBadge: 'Overdue',
@@ -162,6 +170,8 @@ export const TRANSLATIONS = {
   hi: {
     brand: 'आशा वॉयस',
     tagline: 'बोले गए विज़िट नोट्स से स्पष्ट फॉलो-अप रिकॉर्ड।',
+    skipToContent: 'मुख्य सामग्री पर जाएं',
+    loading: 'लोड हो रहा है…',
     nav: {
       home: 'होम',
       about: 'परिचय',
@@ -187,6 +197,9 @@ export const TRANSLATIONS = {
         'आशा कार्यकर्ता गुजराती, हिंदी या अंग्रेज़ी में नोट्स बोल सकती हैं। AI विवरण तैयार करता है और सुपरवाइज़र तुरंत ज़रूरी फॉलो-अप देख सकते हैं।',
       primaryCta: 'नई विज़िट शुरू करें',
       secondaryCta: 'डैशबोर्ड में लॉगिन करें',
+      sampleLabel: 'नमूना विज़िट ड्राफ्ट',
+      samplePatient: 'मरीज़',
+      sampleFollowUp: 'फॉलो-अप',
       howTitle: 'यह कैसे काम करता है',
       steps: [
         {
@@ -276,6 +289,7 @@ export const TRANSLATIONS = {
       viewDashboard: 'डैशबोर्ड पर देखें',
       draftRestored: 'इस डिवाइस से आपका अधूरा ड्राफ्ट वापस लाया गया।',
       clearDraft: 'ड्राफ्ट साफ़ करें',
+      audioPreviewLabel: 'रिकॉर्ड की गई ऑडियो सुनें',
       errorRequired: 'कृपया मरीज़ का नाम और सारांश दर्ज करें।',
     },
     dashboard: {
@@ -290,6 +304,8 @@ export const TRANSLATIONS = {
       filterAll: 'सभी',
       filterUrgent: 'अत्यावश्यक',
       filterFollowUp: 'फॉलो-अप',
+      searchPlaceholder: 'मरीज़ या विवरण खोजें…',
+      exportCsvBtn: 'CSV डाउनलोड',
       empty: 'अभी कोई विज़िट नहीं है। पहली विज़िट दर्ज करें।',
       urgentBadge: 'अत्यावश्यक',
       overdueBadge: 'समय बीत गया',
@@ -322,6 +338,8 @@ export const TRANSLATIONS = {
   gu: {
     brand: 'આશા વૉઇસ',
     tagline: 'બોલેલી મુલાકાત નોંધોમાંથી સ્પષ્ટ ફોલો-અપ રેકોર્ડ.',
+    skipToContent: 'મુખ્ય સામગ્રી પર જાઓ',
+    loading: 'લોડ થઈ રહ્યું છે…',
     nav: {
       home: 'હોમ',
       about: 'વિશે',
@@ -347,6 +365,9 @@ export const TRANSLATIONS = {
         'આશા કાર્યકરો ગુજરાતી, હિન્દી અથવા અંગ્રેજીમાં નોંધ બોલી શકે છે. AI દર્દીની વિગતો ગોઠવે છે અને સુપરવાઇઝર તરત જ તાત્કાલિક ફોલો-અપ જોઈ શકે છે.',
       primaryCta: 'નવી મુલાકાત શરૂ કરો',
       secondaryCta: 'ડેશબોર્ડમાં લૉગિન કરો',
+      sampleLabel: 'નમૂનો મુલાકાત ડ્રાફ્ટ',
+      samplePatient: 'દર્દી',
+      sampleFollowUp: 'ફોલો-અપ',
       howTitle: 'આ કેવી રીતે કામ કરે છે',
       steps: [
         {
@@ -436,6 +457,7 @@ export const TRANSLATIONS = {
       viewDashboard: 'ડેશબોર્ડ પર જુઓ',
       draftRestored: 'આ ઉપકરણ પરથી તમારો અધૂરો ડ્રાફ્ટ પાછો લાવ્યો.',
       clearDraft: 'ડ્રાફ્ટ સાફ કરો',
+      audioPreviewLabel: 'રેકોર્ડ કરેલ ઑડિયો સાંભળો',
       errorRequired: 'કૃપા કરીને દર્દીનું નામ અને સારાંશ દાખલ કરો.',
     },
     dashboard: {
@@ -450,6 +472,8 @@ export const TRANSLATIONS = {
       filterAll: 'બધા',
       filterUrgent: 'તાત્કાલિક',
       filterFollowUp: 'ફોલો-અપ',
+      searchPlaceholder: 'દર્દી અથવા વિગત શોધો…',
+      exportCsvBtn: 'CSV ડાઉનલોડ',
       empty: 'હજી કોઈ મુલાકાત નથી. પ્રથમ મુલાકાત નોંધ ઉમેરો.',
       urgentBadge: 'તાત્કાલિક',
       overdueBadge: 'મુદત વીતી',

@@ -16,12 +16,14 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Download,
   Trash2,
 } from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { classifyVisitAlerts } from '../utils/alerts';
+import { buildVisitsCsv } from '../utils/csv';
 
 export default function Dashboard() {
   const { user, profile, loading } = useAuth();
@@ -30,6 +32,7 @@ export default function Dashboard() {
   const [visits, setVisits] = useState([]);
   const [feedback, setFeedback] = useState([]);
   const [filter, setFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
   const [notifPermission, setNotifPermission] = useState(() =>
@@ -102,7 +105,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="page">
-        <div className="card">Loading…</div>
+        <div className="card">{t.loading}</div>
       </div>
     );
   }
@@ -124,11 +127,27 @@ export default function Dashboard() {
   const urgentCount = visits.filter((v) => v.urgent && !v.followUpDone).length;
   const followUpCount = visits.filter((v) => Boolean(v.followUpDate) && !v.followUpDone).length;
 
+  const qLower = searchQuery.trim().toLowerCase();
   const filteredVisits = visits.filter((v) => {
-    if (filter === 'urgent') return v.urgent && !v.followUpDone;
-    if (filter === 'followup') return Boolean(v.followUpDate) && !v.followUpDone;
+    if (filter === 'urgent' && !(v.urgent && !v.followUpDone)) return false;
+    if (filter === 'followup' && !(Boolean(v.followUpDate) && !v.followUpDone)) return false;
+    if (qLower) {
+      const hay = `${v.patient || ''} ${v.visitType || ''} ${v.summary || ''} ${v.workerName || ''}`.toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
     return true;
   });
+
+  function handleExportCsv() {
+    const csv = buildVisitsCsv(filteredVisits);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `asha-visits-${todayStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function handleToggleDone(visit) {
     try {
@@ -211,34 +230,53 @@ export default function Dashboard() {
       </section>
 
       <section className="section">
-        <div className="segmented" role="tablist" aria-label="Filter visits">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'all'}
-            className={filter === 'all' ? 'active' : ''}
-            onClick={() => setFilter('all')}
-          >
-            {t.dashboard.filterAll}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'urgent'}
-            className={filter === 'urgent' ? 'active' : ''}
-            onClick={() => setFilter('urgent')}
-          >
-            {t.dashboard.filterUrgent} ({urgentCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'followup'}
-            className={filter === 'followup' ? 'active' : ''}
-            onClick={() => setFilter('followup')}
-          >
-            {t.dashboard.filterFollowUp} ({followUpCount})
-          </button>
+        <div className="dashboard-toolbar">
+          <div className="segmented" role="tablist" aria-label="Filter visits">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'all'}
+              className={filter === 'all' ? 'active' : ''}
+              onClick={() => setFilter('all')}
+            >
+              {t.dashboard.filterAll}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'urgent'}
+              className={filter === 'urgent' ? 'active' : ''}
+              onClick={() => setFilter('urgent')}
+            >
+              {t.dashboard.filterUrgent} ({urgentCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'followup'}
+              className={filter === 'followup' ? 'active' : ''}
+              onClick={() => setFilter('followup')}
+            >
+              {t.dashboard.filterFollowUp} ({followUpCount})
+            </button>
+          </div>
+
+          <div className="toolbar-actions">
+            <input
+              type="search"
+              className="search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.dashboard.searchPlaceholder}
+              aria-label={t.dashboard.searchPlaceholder}
+            />
+            {filteredVisits.length > 0 && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
+                <Download size={15} aria-hidden="true" />
+                <span>{t.dashboard.exportCsvBtn}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {error && (
@@ -249,7 +287,7 @@ export default function Dashboard() {
 
         {fetching ? (
           <div className="card" style={{ marginTop: '1rem' }}>
-            Loading…
+            {t.loading}
           </div>
         ) : filteredVisits.length === 0 ? (
           <div className="card empty-state" style={{ marginTop: '1rem' }}>

@@ -25,21 +25,21 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="hero-preview card" aria-label="Sample structured visit note">
+        <div className="hero-preview card" aria-label={t.home.sampleLabel}>
           <div className="preview-header">
             <span className="status-dot" aria-hidden="true" />
-            <span className="preview-label">Sample Visit Draft</span>
+            <span className="preview-label">{t.home.sampleLabel}</span>
           </div>
           <p className="preview-quote">
             “મીનાબેન, ૭મો મહિનો ગર્ભાવસ્થા, લોહીનું દબાણ સામાન્ય, આયર્ન ગોળીઓ ચાલુ છે. આવતા ગુરુવારે ફરી મુલાકાત.”
           </p>
           <dl className="preview-fields">
             <div>
-              <dt>Patient</dt>
+              <dt>{t.home.samplePatient}</dt>
               <dd>Meenaben (ANC - 7th month)</dd>
             </div>
             <div>
-              <dt>Follow-up</dt>
+              <dt>{t.home.sampleFollowUp}</dt>
               <dd>Next Thursday</dd>
             </div>
           </dl>

@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { PreferencesProvider } from './context/PreferencesContext';
+import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
 import Navbar from './components/Navbar';
 
 const Home = lazy(() => import('./pages/Home'));
@@ -12,12 +12,40 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Contact = lazy(() => import('./pages/Contact'));
 
 function RouteFallback() {
+  const { t } = usePreferences();
   return (
     <div className="page narrow">
       <div className="card muted" role="status">
-        Loading…
+        {t.loading}
       </div>
     </div>
+  );
+}
+
+function AppShell() {
+  const { t } = usePreferences();
+  return (
+    <BrowserRouter>
+      <div className="app-shell">
+        <a href="#main-content" className="skip-link">
+          {t.skipToContent}
+        </a>
+        <Navbar />
+        <main id="main-content" className="container main-content">
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/new-visit" element={<NewVisit />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </main>
+      </div>
+    </BrowserRouter>
   );
 }
 
@@ -25,24 +53,7 @@ export default function App() {
   return (
     <PreferencesProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <div className="app-shell">
-            <Navbar />
-            <main className="container main-content">
-              <Suspense fallback={<RouteFallback />}>
-                <Routes>
-                  <Route path="/" element={<Home />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/new-visit" element={<NewVisit />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/contact" element={<Contact />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </Suspense>
-            </main>
-          </div>
-        </BrowserRouter>
+        <AppShell />
       </AuthProvider>
     </PreferencesProvider>
   );

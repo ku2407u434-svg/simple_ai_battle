@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createApp } from '../server/index.js';
 import { classifyVisitAlerts } from '../src/utils/alerts.js';
+import { buildVisitsCsv } from '../src/utils/csv.js';
 import { TRANSLATIONS } from '../src/i18n.js';
 
 let server;
@@ -102,6 +103,39 @@ test('Multi-language i18n satisfies EN, HI, GU parity', () => {
       assert.ok(TRANSLATIONS[lang][section], `Missing ${lang}.${section}`);
     }
   }
+});
+
+test('Static asset caching headers optimize low-bandwidth repeat loads', async () => {
+  const homeResp = await fetch(`${baseUrl}/`);
+  assert.equal(homeResp.headers.get('cache-control'), 'no-cache');
+
+  const swResp = await fetch(`${baseUrl}/sw.js`);
+  assert.equal(swResp.status, 200);
+  assert.equal(swResp.headers.get('cache-control'), 'no-cache');
+
+  const assetsDir = path.resolve(process.cwd(), 'dist', 'assets');
+  const firstJs = fs.readdirSync(assetsDir).find((f) => f.endsWith('.js'));
+  assert.ok(firstJs, 'Expected built JS asset in dist/assets');
+
+  const assetResp = await fetch(`${baseUrl}/assets/${firstJs}`);
+  assert.equal(assetResp.status, 200);
+  assert.match(assetResp.headers.get('cache-control') || '', /immutable/);
+});
+
+test('CSV export escapes quotes and commas cleanly', () => {
+  const csv = buildVisitsCsv([
+    {
+      patient: 'Meena, Patel',
+      visitType: 'ANC (Pregnancy)',
+      urgent: true,
+      followUpDate: '2026-12-20',
+      followUpDone: false,
+      workerName: 'Asha "1"',
+      summary: 'High BP, advised rest',
+    },
+  ]);
+  assert.match(csv, /"Meena, Patel"/);
+  assert.match(csv, /"Asha ""1"""/);
 });
 
 test('Firestore security rules enforce required AI-Battle invariants', () => {

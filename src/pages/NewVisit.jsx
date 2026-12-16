@@ -34,9 +34,16 @@ export default function NewVisit() {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
+  const [audioUrl, setAudioUrl] = useState('');
 
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
 
   useEffect(() => {
     setSpeechLang(lang);
@@ -76,7 +83,7 @@ export default function NewVisit() {
   if (loading) {
     return (
       <div className="page narrow">
-        <div className="card">Loading…</div>
+        <div className="card">{t.loading}</div>
       </div>
     );
   }
@@ -142,6 +149,11 @@ export default function NewVisit() {
         stream.getTracks().forEach((track) => track.stop());
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         if (!blob.size) return;
+
+        setAudioUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(blob);
+        });
 
         setTranscribing(true);
         try {
@@ -303,6 +315,13 @@ export default function NewVisit() {
               <p className="hint" role="status">
                 {transcribing ? t.newVisit.transcribing : t.newVisit.structuring}
               </p>
+            )}
+
+            {audioUrl && (
+              <div className="field">
+                <label htmlFor="audio-preview">{t.newVisit.audioPreviewLabel}</label>
+                <audio id="audio-preview" controls src={audioUrl} style={{ width: '100%' }} />
+              </div>
             )}
 
             <div className="field">
