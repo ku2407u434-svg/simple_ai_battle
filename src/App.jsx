@@ -9,9 +9,9 @@ const Home = lazy(() => import('./pages/Home'));
 const About = lazy(() => import('./pages/About'));
 const Login = lazy(() => import('./pages/Login'));
 const NewVisit = lazy(() => import('./pages/NewVisit'));
+const DraftReview = lazy(() => import('./pages/DraftReview'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Contact = lazy(() => import('./pages/Contact'));
-const AnimationShowcase = lazy(() => import('./pages/AnimationShowcase'));
 
 function RouteFallback() {
   const { t } = usePreferences();
@@ -39,10 +39,11 @@ function AppShell() {
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Login />} />
               <Route path="/new-visit" element={<NewVisit />} />
+              <Route path="/review/:id" element={<DraftReview />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/contact" element={<Contact />} />
-              <Route path="/animations" element={<AnimationShowcase />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

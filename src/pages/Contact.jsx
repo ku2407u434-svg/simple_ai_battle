@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { usePreferences } from '../context/PreferencesContext';
+import { WarliContactFigure } from '../components/heritage/WarliArt';
 
 export default function Contact() {
   const { t } = usePreferences();
@@ -39,10 +40,15 @@ export default function Contact() {
   }
 
   return (
-    <div className="page narrow">
+    <div className="page contact-col">
       <section className="card">
-        <h1>{t.contact.title}</h1>
-        <p className="muted">{t.contact.subtitle}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <WarliContactFigure label={t.dashboard.contactWarliAlt} />
+          <div>
+            <h1>{t.contact.title}</h1>
+            <p className="muted">{t.contact.subtitle}</p>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="form" noValidate>
           <div className="field">

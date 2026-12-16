@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { Mic, Sparkles, Square } from 'lucide-react';
-import { db } from '../firebase';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, Mic, RotateCcw, Square } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
+import LiveWaveform from '../components/audio/LiveWaveform';
+import SikkuKolamSvg from '../components/heritage/SikkuKolamSvg';
 
 const DRAFT_KEY = 'asha_visit_draft_v1';
+const REVIEW_STORAGE_KEY = 'asha_pending_review_v1';
 
 const SAMPLE_NOTES = {
   gu: 'મીનાબેન, ૭મો મહિનો ગર્ભાવસ્થા, લોહીનું દબાણ થોડું વધારે છે અને ચક્કર આવે છે. આયર્ન ગોળીઓ આપી છે. આવતા અઠવાડિયે તરત ફોલો-અપ જરૂરી છે.',
@@ -14,36 +16,23 @@ const SAMPLE_NOTES = {
   en: 'Kavitaben, 6th month pregnancy, mild dizziness and low hemoglobin. Gave iron tablets, urgent follow-up in 3 days.',
 };
 
+function formatClock(totalSeconds) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 export default function NewVisit() {
-  const { user, profile, loading } = useAuth();
+  const { user, loading } = useAuth();
   const { lang, t } = usePreferences();
+  const navigate = useNavigate();
+  const { recording, seconds, analyser, start, stop } = useVoiceRecorder();
 
   const [speechLang, setSpeechLang] = useState(lang);
   const [rawNote, setRawNote] = useState('');
-  const [recording, setRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const [structuring, setStructuring] = useState(false);
-
-  const [patient, setPatient] = useState('');
-  const [visitType, setVisitType] = useState(t.newVisit.visitTypes[0]);
-  const [summary, setSummary] = useState('');
-  const [followUpDate, setFollowUpDate] = useState('');
-  const [urgent, setUrgent] = useState(false);
-
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
   const [audioUrl, setAudioUrl] = useState('');
-
-  const mediaRecorderRef = useRef(null);
-  const chunksRef = useRef([]);
-
-  useEffect(() => {
-    return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-    };
-  }, [audioUrl]);
+  const [working, setWorking] = useState(false);
+  const [failedMsg, setFailedMsg] = useState('');
 
   useEffect(() => {
     setSpeechLang(lang);
@@ -51,38 +40,29 @@ export default function NewVisit() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      if (d.rawNote || d.patient || d.summary) {
-        if (d.rawNote) setRawNote(d.rawNote);
-        if (d.patient) setPatient(d.patient);
-        if (d.visitType) setVisitType(d.visitType);
-        if (d.summary) setSummary(d.summary);
-        if (d.followUpDate) setFollowUpDate(d.followUpDate);
-        if (typeof d.urgent === 'boolean') setUrgent(d.urgent);
-        setDraftRestored(true);
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.rawNote) setRawNote(parsed.rawNote);
       }
     } catch {
-      // ignore corrupted local draft
+      // ignore invalid storage
     }
   }, []);
 
   useEffect(() => {
-    if (!rawNote && !patient && !summary && !followUpDate && !urgent) return;
     try {
-      localStorage.setItem(
-        DRAFT_KEY,
-        JSON.stringify({ rawNote, patient, visitType, summary, followUpDate, urgent })
-      );
+      if (rawNote) {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ rawNote }));
+      }
     } catch {
-      // ignore storage quota errors
+      // ignore quota errors
     }
-  }, [rawNote, patient, visitType, summary, followUpDate, urgent]);
+  }, [rawNote]);
 
   if (loading) {
     return (
-      <div className="page narrow">
+      <div className="page visit-col">
         <div className="card">{t.loading}</div>
       </div>
     );
@@ -90,7 +70,7 @@ export default function NewVisit() {
 
   if (!user) {
     return (
-      <div className="page narrow">
+      <div className="page visit-col">
         <section className="card">
           <h1>{t.newVisit.title}</h1>
           <p className="muted">{t.newVisit.loginPrompt}</p>
@@ -102,11 +82,67 @@ export default function NewVisit() {
     );
   }
 
-  async function runStructuring(noteText) {
-    const text = noteText.trim();
-    if (!text) return;
-    setError('');
-    setStructuring(true);
+  const micState = working ? 'working' : recording ? 'recording' : failedMsg ? 'failed' : 'ready';
+
+  async function processAudioBlob(blob) {
+    setAudioUrl(URL.createObjectURL(blob));
+    setWorking(true);
+    setFailedMsg('');
+    try {
+      const idToken = await user.getIdToken();
+      const form = new FormData();
+      form.append('audio', blob, 'visit-note.webm');
+      form.append('language', speechLang);
+
+      const resp = await fetch('/api/transcribe', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` },
+        body: form,
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || t.newVisit.micFailed);
+
+      const text = (data.text || '').trim();
+      if (!text) {
+        setFailedMsg(t.newVisit.micFailed);
+      } else {
+        setRawNote(text);
+      }
+    } catch (err) {
+      setFailedMsg(err.message || t.newVisit.micFailed);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function handleMicClick() {
+    if (working) return;
+    if (recording) {
+      stop();
+      return;
+    }
+    setFailedMsg('');
+    start(processAudioBlob, () => {
+      setFailedMsg(
+        'Microphone access is blocked. Allow microphone permission in your browser bar, or type the note below.'
+      );
+    });
+  }
+
+  async function handleMakeRecord() {
+    const note = rawNote.trim();
+    if (!note || working) return;
+    setWorking(true);
+    setFailedMsg('');
+
+    let structured = {
+      patient: '',
+      visitType: t.newVisit.visitTypes[0],
+      summary: note,
+      followUpDate: '',
+      urgent: false,
+    };
+
     try {
       const idToken = await user.getIdToken();
       const resp = await fetch('/api/structure', {
@@ -115,323 +151,134 @@ export default function NewVisit() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${idToken}`,
         },
-        body: JSON.stringify({ note: text, language: speechLang }),
+        body: JSON.stringify({ note, language: speechLang }),
       });
-      const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'AI structuring failed.');
-
-      const r = data.record;
-      setPatient(r.patient || '');
-      if (r.visitType) setVisitType(r.visitType);
-      setSummary(r.summary || text);
-      setFollowUpDate(r.followUpDate || '');
-      setUrgent(Boolean(r.urgent));
-    } catch (err) {
-      setError(err.message || 'Could not structure note.');
-    } finally {
-      setStructuring(false);
-    }
-  }
-
-  async function handleStartRecording() {
-    setError('');
-    setSaved(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        if (!blob.size) return;
-
-        setAudioUrl((prev) => {
-          if (prev) URL.revokeObjectURL(prev);
-          return URL.createObjectURL(blob);
-        });
-
-        setTranscribing(true);
-        try {
-          const idToken = await user.getIdToken();
-          const form = new FormData();
-          form.append('audio', blob, 'visit-note.webm');
-          form.append('language', speechLang);
-
-          const resp = await fetch('/api/transcribe', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${idToken}` },
-            body: form,
-          });
-          const data = await resp.json();
-          if (!resp.ok) throw new Error(data.error || 'Transcription failed.');
-
-          const transcript = (data.text || '').trim();
-          setRawNote(transcript);
-          if (transcript) {
-            await runStructuring(transcript);
-          }
-        } catch (err) {
-          setError(err.message || 'Audio transcription failed.');
-        } finally {
-          setTranscribing(false);
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.record) {
+          structured = {
+            patient: data.record.patient || '',
+            visitType: data.record.visitType || t.newVisit.visitTypes[0],
+            summary: data.record.summary || note,
+            followUpDate: data.record.followUpDate || '',
+            urgent: Boolean(data.record.urgent),
+          };
         }
-      };
-
-      mediaRecorderRef.current = recorder;
-      recorder.start();
-      setRecording(true);
-    } catch (err) {
-      setError(err.message || 'Microphone permission denied or unavailable.');
-    }
-  }
-
-  function handleStopRecording() {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-    setRecording(false);
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setSaved(false);
-
-    if (!patient.trim() || !summary.trim()) {
-      setError(t.newVisit.errorRequired);
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await addDoc(collection(db, 'visits'), {
-        workerId: user.uid,
-        workerName: profile?.name || user.displayName || user.email || 'Worker',
-        patient: patient.trim(),
-        visitType: visitType.trim(),
-        summary: summary.trim(),
-        followUpDate: followUpDate ? followUpDate : null,
-        urgent,
-        createdAt: serverTimestamp(),
-      });
-      setRawNote('');
-      setPatient('');
-      setSummary('');
-      setFollowUpDate('');
-      setUrgent(false);
-      setDraftRestored(false);
-      localStorage.removeItem(DRAFT_KEY);
-      setSaved(true);
-    } catch (err) {
-      setError(err.message || 'Failed to save visit.');
+      }
+    } catch {
+      // Fallback: keep raw note in summary so worker can still review and save
     } finally {
-      setSaving(false);
+      setWorking(false);
     }
+
+    const draftId = String(Date.now());
+    sessionStorage.setItem(
+      REVIEW_STORAGE_KEY,
+      JSON.stringify({ id: draftId, rawNote: note, audioUrl, ...structured })
+    );
+    navigate(`/review/${draftId}`);
   }
+
+  const micLabel =
+    micState === 'recording'
+      ? t.newVisit.stopBtn
+      : micState === 'working'
+        ? t.newVisit.structuring
+        : t.newVisit.recordBtn;
 
   return (
-    <div className="page">
-      <section className="page-header">
-        <div>
-          <h1>{t.newVisit.title}</h1>
-          <p className="muted">{t.newVisit.subtitle}</p>
+    <div className="page visit-col">
+      <section className="card">
+        <h1>{t.newVisit.title}</h1>
+        <p className="muted">{t.newVisit.subtitle}</p>
+
+        <div className="field" style={{ marginTop: '1rem' }}>
+          <label htmlFor="speech-lang">{t.newVisit.speechLangLabel}</label>
+          <select
+            id="speech-lang"
+            value={speechLang}
+            onChange={(e) => setSpeechLang(e.target.value)}
+          >
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="en">English</option>
+          </select>
         </div>
-        {draftRestored && (
-          <div className="alert alert-success" role="status" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <span>{t.newVisit.draftRestored}</span>
-            <button
-              type="button"
-              className="btn-ghost-sm"
-              onClick={() => {
-                localStorage.removeItem(DRAFT_KEY);
-                setRawNote('');
-                setPatient('');
-                setSummary('');
-                setFollowUpDate('');
-                setUrgent(false);
-                setDraftRestored(false);
-              }}
-            >
-              {t.newVisit.clearDraft}
-            </button>
+
+        <div className="mic-stage">
+          <button
+            type="button"
+            className="mic-hero-btn"
+            data-state={micState}
+            aria-disabled={working}
+            aria-label={micLabel}
+            onClick={handleMicClick}
+          >
+            {micState === 'recording' ? (
+              <Square size={32} aria-hidden="true" />
+            ) : micState === 'working' ? (
+              <SikkuKolamSvg />
+            ) : micState === 'failed' ? (
+              <RotateCcw size={32} aria-hidden="true" />
+            ) : (
+              <Mic size={36} aria-hidden="true" />
+            )}
+          </button>
+
+          <div role="status" aria-live="polite" aria-atomic="true" className="mic-status-label">
+            {micLabel}
+          </div>
+
+          {micState === 'recording' && (
+            <>
+              <div role="timer" aria-live="off" className="mic-timer">
+                {formatClock(seconds)}
+              </div>
+              <LiveWaveform analyser={analyser} active={recording} />
+            </>
+          )}
+        </div>
+
+        {failedMsg && (
+          <div className="alert alert-error" role="alert" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <AlertTriangle size={18} aria-hidden="true" />
+            <span>{failedMsg}</span>
           </div>
         )}
-      </section>
 
-      <div className="visit-workspace">
-        <section className="card">
-          <div className="form" style={{ marginTop: 0 }}>
-            <div className="field">
-              <label htmlFor="speech-lang">{t.newVisit.speechLangLabel}</label>
-              <select
-                id="speech-lang"
-                value={speechLang}
-                onChange={(e) => setSpeechLang(e.target.value)}
-              >
-                <option value="gu">ગુજરાતી (Gujarati)</option>
-                <option value="hi">हिन्दी (Hindi)</option>
-                <option value="en">English</option>
-              </select>
-            </div>
-
-            <div className="hero-actions" style={{ marginTop: 0 }}>
-              {!recording ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleStartRecording}
-                  disabled={transcribing || structuring}
-                >
-                  <Mic size={18} aria-hidden="true" />
-                  <span>{t.newVisit.recordBtn}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={handleStopRecording}
-                >
-                  <Square size={16} aria-hidden="true" />
-                  <span>{t.newVisit.stopBtn}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setRawNote(SAMPLE_NOTES[speechLang] || SAMPLE_NOTES.en)}
-                disabled={recording || transcribing}
-              >
-                {t.newVisit.sampleBtn}
-              </button>
-            </div>
-
-            {(transcribing || structuring) && (
-              <p className="hint" role="status">
-                {transcribing ? t.newVisit.transcribing : t.newVisit.structuring}
-              </p>
-            )}
-
-            {audioUrl && (
-              <div className="field">
-                <label htmlFor="audio-preview">{t.newVisit.audioPreviewLabel}</label>
-                <audio id="audio-preview" controls src={audioUrl} style={{ width: '100%' }} />
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="raw-note">{t.newVisit.rawNoteLabel}</label>
-              <textarea
-                id="raw-note"
-                rows={5}
-                maxLength={4000}
-                value={rawNote}
-                onChange={(e) => setRawNote(e.target.value)}
-                placeholder={t.newVisit.rawNotePlaceholder}
-              />
-            </div>
-
+        <div className="field" style={{ marginTop: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <label htmlFor="raw-note">{t.newVisit.rawNoteLabel}</label>
             <button
               type="button"
-              className="btn btn-secondary"
-              onClick={() => runStructuring(rawNote)}
-              disabled={!rawNote.trim() || structuring || transcribing}
+              className="inline-link"
+              style={{ background: 'none', border: 0, cursor: 'pointer', font: 'inherit', fontSize: 'var(--text-sm)' }}
+              onClick={() => setRawNote(SAMPLE_NOTES[speechLang] || SAMPLE_NOTES.en)}
             >
-              <Sparkles size={17} aria-hidden="true" />
-              <span>{structuring ? t.newVisit.structuring : t.newVisit.structureBtn}</span>
+              {t.newVisit.sampleBtn}
             </button>
           </div>
-        </section>
+          <textarea
+            id="raw-note"
+            rows={4}
+            maxLength={4000}
+            value={rawNote}
+            onChange={(e) => setRawNote(e.target.value)}
+            placeholder={t.newVisit.rawNotePlaceholder}
+          />
+        </div>
 
-        <section className="card">
-          <h2>{t.newVisit.draftHeading}</h2>
-          <form onSubmit={handleSubmit} className="form">
-          <div className="field">
-            <label htmlFor="visit-patient">{t.newVisit.patientLabel}</label>
-            <input
-              id="visit-patient"
-              type="text"
-              maxLength={120}
-              value={patient}
-              onChange={(e) => setPatient(e.target.value)}
-              placeholder={t.newVisit.patientPlaceholder}
-              required
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="visit-type">{t.newVisit.visitTypeLabel}</label>
-            <select
-              id="visit-type"
-              value={visitType}
-              onChange={(e) => setVisitType(e.target.value)}
-            >
-              {t.newVisit.visitTypes.map((vt) => (
-                <option key={vt} value={vt}>
-                  {vt}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field">
-            <label htmlFor="visit-summary">{t.newVisit.summaryLabel}</label>
-            <textarea
-              id="visit-summary"
-              rows={4}
-              maxLength={2000}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder={t.newVisit.summaryPlaceholder}
-              required
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="visit-followup">{t.newVisit.followUpLabel}</label>
-            <input
-              id="visit-followup"
-              type="date"
-              value={followUpDate}
-              onChange={(e) => setFollowUpDate(e.target.value)}
-            />
-          </div>
-
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={urgent}
-              onChange={(e) => setUrgent(e.target.checked)}
-            />
-            <span>{t.newVisit.urgentLabel}</span>
-          </label>
-
-          {error && (
-            <div className="alert alert-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          {saved && (
-            <div className="alert alert-success" role="status">
-              {t.newVisit.savedMsg}{' '}
-              <Link to="/dashboard" style={{ textDecoration: 'underline', fontWeight: 600 }}>
-                {t.newVisit.viewDashboard}
-              </Link>
-            </div>
-          )}
-
-          <button type="submit" className="btn btn-primary btn-full" disabled={saving}>
-            {saving ? t.newVisit.savingBtn : t.newVisit.saveBtn}
+        <div style={{ marginTop: '1.25rem' }}>
+          <button
+            type="button"
+            className={rawNote.trim() ? 'btn btn-primary btn-full' : 'btn btn-secondary btn-full'}
+            disabled={!rawNote.trim() || working || recording}
+            onClick={handleMakeRecord}
+          >
+            {t.newVisit.makeRecordBtn}
           </button>
-        </form>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

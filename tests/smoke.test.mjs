@@ -71,7 +71,7 @@ test('Unknown /api route returns 404 JSON', async () => {
 });
 
 test('All SPA frontend routes return 200 HTML from dist/', async () => {
-  const routes = ['/', '/about', '/login', '/new-visit', '/dashboard', '/contact', '/animations'];
+  const routes = ['/', '/about', '/login', '/signup', '/new-visit', '/review/123', '/dashboard', '/contact'];
   for (const route of routes) {
     const resp = await fetch(`${baseUrl}${route}`);
     assert.equal(resp.status, 200, `Expected 200 for ${route}`);

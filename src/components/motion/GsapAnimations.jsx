@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Check } from 'lucide-react';
 
-export function HeritageHeadingReveal({ text, replayKey = 0 }) {
+export function HeritageHeadingReveal({ text, as = 'h1', replayKey = 0 }) {
   const headingRef = useRef(null);
 
   useEffect(() => {
@@ -13,60 +13,22 @@ export function HeritageHeadingReveal({ text, replayKey = 0 }) {
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.fromTo(
         el,
-        { autoAlpha: 0, y: 18 },
+        { autoAlpha: 0, y: 16 },
         { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }
       );
     });
     return () => mm.revert();
   }, [replayKey, text]);
 
-  return (
-    <h2 ref={headingRef} style={{ margin: 0 }}>
-      {text}
-    </h2>
-  );
+  const Tag = as;
+  return <Tag ref={headingRef}>{text}</Tag>;
 }
 
-export function KolamDotsLoader({ label = 'Writing your note…' }) {
-  const dotsRef = useRef(null);
-
-  useEffect(() => {
-    const container = dotsRef.current;
-    if (!container) return;
-
-    const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const dots = container.querySelectorAll('.kolam-dot');
-      gsap.to(dots, {
-        scale: 1.45,
-        opacity: 1,
-        duration: 0.35,
-        stagger: { each: 0.12, repeat: -1, yoyo: true },
-        ease: 'power1.inOut',
-      });
-    });
-    return () => mm.revert();
-  }, []);
-
-  return (
-    <div ref={dotsRef} className="kolam-loader" role="status" aria-live="polite">
-      <div className="kolam-dots" aria-hidden="true">
-        <span className="kolam-dot" />
-        <span className="kolam-dot" />
-        <span className="kolam-dot" />
-        <span className="kolam-dot" />
-      </div>
-      <span className="muted">{label}</span>
-    </div>
-  );
-}
-
-export function SaveTickButton({ onSave }) {
-  const [status, setStatus] = useState('idle'); // idle | saved
+export function SaveTickButton({ label = 'Save visit', savedLabel = 'Saved', type = 'submit', disabled = false, saved = false, onClick }) {
   const btnRef = useRef(null);
 
-  function handleClick() {
-    if (onSave) onSave();
+  useEffect(() => {
+    if (!saved || !btnRef.current) return;
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.fromTo(
@@ -75,25 +37,44 @@ export function SaveTickButton({ onSave }) {
         { scale: 1, duration: 0.25, ease: 'back.out(2)' }
       );
     });
-    setStatus('saved');
-    setTimeout(() => setStatus('idle'), 1600);
-  }
+    return () => mm.revert();
+  }, [saved]);
 
   return (
     <button
       ref={btnRef}
-      type="button"
-      className="btn btn-primary"
-      onClick={handleClick}
+      type={type}
+      className="btn btn-primary btn-full"
+      disabled={disabled}
+      onClick={onClick}
     >
-      {status === 'saved' ? (
+      {saved ? (
         <>
           <Check size={18} aria-hidden="true" />
-          <span>Saved</span>
+          <span>{savedLabel}</span>
         </>
       ) : (
-        <span>Save Visit</span>
+        <span>{label}</span>
       )}
     </button>
   );
+}
+
+export function useStaggerList(ref, deps = []) {
+  useEffect(() => {
+    const container = ref.current;
+    if (!container) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const items = container.querySelectorAll(':scope > *');
+      if (!items.length) return;
+      gsap.fromTo(
+        items,
+        { autoAlpha: 0, y: 10 },
+        { autoAlpha: 1, y: 0, duration: 0.35, stagger: 0.05, ease: 'power2.out', clearProps: 'transform' }
+      );
+    });
+    return () => mm.revert();
+  }, deps);
 }
