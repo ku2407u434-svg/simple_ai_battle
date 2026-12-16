@@ -12,7 +12,7 @@ function isStrongPassword(password) {
 }
 
 export default function Login() {
-  const { user, profile, signup, login } = useAuth();
+  const { user, profile, signup, login, loginWithGoogle } = useAuth();
   const { t } = usePreferences();
   const navigate = useNavigate();
 
@@ -27,7 +27,9 @@ export default function Login() {
     return (
       <div className="page narrow">
         <section className="card auth-card">
-          <h1>{t.auth.signedInAs} {profile?.name || user.displayName || user.email}</h1>
+          <h1>
+            {t.auth.signedInAs} {profile?.name || user.displayName || user.email}
+          </h1>
           <p className="muted">
             {t.auth.roleLabel}: <strong>{profile?.role || 'worker'}</strong>
           </p>
@@ -79,13 +81,40 @@ export default function Login() {
     }
   }
 
+  async function handleGoogle() {
+    setError('');
+    setSubmitting(true);
+    try {
+      await loginWithGoogle();
+      navigate('/dashboard');
+    } catch (err) {
+      setError(err.message || 'Google sign-in failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <div className="page narrow">
       <section className="card auth-card">
         <h1>{mode === 'login' ? t.auth.loginTitle : t.auth.signupTitle}</h1>
         <p className="muted">{mode === 'login' ? t.auth.loginSub : t.auth.signupSub}</p>
 
-        <form onSubmit={handleSubmit} className="form" noValidate>
+        <button
+          type="button"
+          className="btn btn-secondary btn-full"
+          style={{ marginTop: '1rem' }}
+          onClick={handleGoogle}
+          disabled={submitting}
+        >
+          {t.auth.googleBtn}
+        </button>
+
+        <div className="divider-row">
+          <span>{t.auth.orDivider}</span>
+        </div>
+
+        <form onSubmit={handleSubmit} className="form" noValidate style={{ marginTop: 0 }}>
           {mode === 'signup' && (
             <div className="field">
               <label htmlFor="auth-name">{t.auth.nameLabel}</label>
