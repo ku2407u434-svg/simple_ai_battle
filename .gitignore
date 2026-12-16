@@ -32,3 +32,6 @@ skills-lock.json
 # Python virtual environment
 .venv/
 __pycache__/
+
+# Manim render cache
+media/
