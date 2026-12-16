@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Menu, Moon, Sun, X, Mic, LogOut, User } from 'lucide-react';
+import { Contrast, Menu, Moon, Sun, X, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import DurgaEyeMark from './heritage/DurgaEyeMark';
 
 const LANGS = [
   { code: 'en', label: 'EN', name: 'English' },
@@ -14,7 +15,20 @@ export default function Navbar() {
   const { user, profile, logout } = useAuth();
   const { lang, setLang, theme, cycleTheme, fontScale, cycleFontScale, t } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
+  const toggleBtnRef = useRef(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        toggleBtnRef.current?.focus();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   async function handleLogout() {
     await logout();
@@ -22,33 +36,76 @@ export default function Navbar() {
     navigate('/');
   }
 
+  const themeIcon =
+    theme === 'dark' ? <Sun size={18} /> : theme === 'hc' ? <Contrast size={18} /> : <Moon size={18} />;
+
+  const themeLabel =
+    theme === 'light'
+      ? 'Theme: Light (switch to Dark)'
+      : theme === 'dark'
+        ? 'Theme: Dark (switch to High Contrast)'
+        : 'Theme: High Contrast (switch to Light)';
+
   return (
-    <header className="navbar">
+    <header className="navbar navbar-heritage">
       <div className="container navbar-inner">
         <Link to="/" className="brand" onClick={() => setMenuOpen(false)}>
-          <span className="brand-mark" aria-hidden="true">
-            <Mic size={18} strokeWidth={2.2} />
-          </span>
+          <DurgaEyeMark />
           <span className="brand-name">{t.brand}</span>
         </Link>
 
-        <button
-          type="button"
-          className="icon-btn mobile-toggle"
-          aria-label={t.a11y.menu}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-        >
-          {menuOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <div className="mobile-utility-row">
+          <div className="segmented" role="group" aria-label={t.a11y.language}>
+            {LANGS.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                className={lang === l.code ? 'active' : ''}
+                aria-label={l.name}
+                aria-pressed={lang === l.code}
+                onClick={() => setLang(l.code)}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
+            onClick={cycleFontScale}
+          >
+            <span className="aa-label">
+              {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={themeLabel}
+            onClick={cycleTheme}
+          >
+            {themeIcon}
+          </button>
+
+          <button
+            ref={toggleBtnRef}
+            type="button"
+            className="icon-btn mobile-toggle"
+            aria-label={t.a11y.menu}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
 
         <div className={`nav-collapse ${menuOpen ? 'open' : ''}`}>
           <nav aria-label="Primary" className="nav-links">
             <NavLink to="/" end onClick={() => setMenuOpen(false)}>
               {t.nav.home}
-            </NavLink>
-            <NavLink to="/about" onClick={() => setMenuOpen(false)}>
-              {t.nav.about}
             </NavLink>
             <NavLink to="/new-visit" onClick={() => setMenuOpen(false)}>
               {t.nav.newVisit}
@@ -56,44 +113,51 @@ export default function Navbar() {
             <NavLink to="/dashboard" onClick={() => setMenuOpen(false)}>
               {t.nav.dashboard}
             </NavLink>
+            <NavLink to="/about" onClick={() => setMenuOpen(false)}>
+              {t.nav.about}
+            </NavLink>
             <NavLink to="/contact" onClick={() => setMenuOpen(false)}>
               {t.nav.contact}
             </NavLink>
           </nav>
 
           <div className="nav-controls">
-            <div className="segmented" role="group" aria-label={t.a11y.language}>
-              {LANGS.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  className={lang === l.code ? 'active' : ''}
-                  aria-label={l.name}
-                  aria-pressed={lang === l.code}
-                  onClick={() => setLang(l.code)}
-                >
-                  {l.label}
-                </button>
-              ))}
+            <div className="desktop-utilities">
+              <div className="segmented" role="group" aria-label={t.a11y.language}>
+                {LANGS.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    className={lang === l.code ? 'active' : ''}
+                    aria-label={l.name}
+                    aria-pressed={lang === l.code}
+                    onClick={() => setLang(l.code)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
+                onClick={cycleFontScale}
+              >
+                <span className="aa-label">
+                  {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={themeLabel}
+                onClick={cycleTheme}
+              >
+                {themeIcon}
+              </button>
             </div>
-
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
-              onClick={cycleFontScale}
-            >
-              {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
-            </button>
-
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`Theme: ${theme}`}
-              onClick={cycleTheme}
-            >
-              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
 
             {user ? (
               <div className="auth-pill">
