@@ -24,3 +24,7 @@ ui-debug.log
 # OS & editor
 .DS_Store
 Thumbs.db
+
+# Local agent skills & lockfile
+.agents/
+skills-lock.json
