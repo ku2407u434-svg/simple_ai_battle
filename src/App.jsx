@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
 import Navbar from './components/Navbar';
-import Footer from './components/Footer';
+import LaalPaarBorder from './components/heritage/LaalPaarBorder';
 
 const Home = lazy(() => import('./pages/Home'));
 const About = lazy(() => import('./pages/About'));
@@ -32,6 +32,7 @@ function AppShell() {
         <a href="#main-content" className="skip-link">
           {t.skipToContent}
         </a>
+        <LaalPaarBorder />
         <Navbar />
         <main id="main-content" className="container main-content">
           <Suspense fallback={<RouteFallback />}>
@@ -48,7 +49,7 @@ function AppShell() {
             </Routes>
           </Suspense>
         </main>
-        <Footer />
+        <LaalPaarBorder flip />
       </div>
     </BrowserRouter>
   );

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 export interface MinimalistHeroProps {
   tagline?: string;
-  mainText: string;
+  mainText?: string;
   actions?: React.ReactNode;
   imageSrc: string;
   imageAlt: string;
@@ -45,9 +45,11 @@ export const MinimalistHero = ({
             {tagline}
           </p>
         )}
-        <p className="mx-auto max-w-xs text-base leading-relaxed md:mx-0" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
-          {mainText}
-        </p>
+        {mainText && (
+          <p className="mx-auto max-w-xs text-base leading-relaxed md:mx-0" style={{ color: 'var(--color-text-muted)', margin: 0 }}>
+            {mainText}
+          </p>
+        )}
         {actions && <div className="hero-actions justify-center md:justify-start">{actions}</div>}
       </motion.div>
 

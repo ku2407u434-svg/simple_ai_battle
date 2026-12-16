@@ -3,27 +3,20 @@ import { Link } from 'react-router-dom';
 import { Mic } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-import { useStaggerList, useWarliEntrance } from '../components/motion/GsapAnimations';
-import { WarliVillageWalk } from '../components/heritage/WarliArt';
-import LaalPaarBorder, { HeritageLeafDivider } from '../components/heritage/LaalPaarBorder';
+import { useStaggerList } from '../components/motion/GsapAnimations';
 import { MinimalistHero } from '../components/ui/minimalist-hero';
 
 export default function Home() {
   const { user } = useAuth();
   const { t } = usePreferences();
-  const warliRef = useRef(null);
   const stepsRef = useRef(null);
 
-  useWarliEntrance(warliRef);
   useStaggerList(stepsRef, []);
 
   return (
     <div className="page">
       <section className="card heritage-hero-card">
-        <LaalPaarBorder />
         <MinimalistHero
-          tagline={t.home.title}
-          mainText={t.home.subtitle}
           imageSrc="/images/asha-worker-hero.webp"
           imageAlt={t.home.workerAlt}
           overlayText={{
@@ -42,14 +35,7 @@ export default function Home() {
             </>
           }
         />
-        <LaalPaarBorder flip />
       </section>
-
-      <div ref={warliRef} className="warli-banner" style={{ marginTop: 0, display: 'flex', justifyContent: 'center' }}>
-        <WarliVillageWalk label={t.home.warliAlt} />
-      </div>
-
-      <HeritageLeafDivider />
 
       <section className="section">
         <h2>{t.home.howTitle}</h2>
