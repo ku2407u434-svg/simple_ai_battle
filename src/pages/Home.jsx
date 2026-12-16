@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, ClipboardList, Mic } from 'lucide-react';
+import { ArrowRight, Mic } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
-
-const STEP_ICONS = [Mic, CheckCircle2, ClipboardList];
 
 export default function Home() {
   const { user } = useAuth();
@@ -13,7 +11,6 @@ export default function Home() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
-          <span className="badge">{t.home.badge}</span>
           <h1>{t.home.title}</h1>
           <p className="lead">{t.home.subtitle}</p>
           <div className="hero-actions">
@@ -51,20 +48,14 @@ export default function Home() {
 
       <section className="section">
         <h2>{t.home.howTitle}</h2>
-        <div className="grid-3">
-          {t.home.steps.map((step, i) => {
-            const Icon = STEP_ICONS[i];
-            return (
-              <article key={step.title} className="card step-card">
-                <div className="step-icon" aria-hidden="true">
-                  <Icon size={20} />
-                </div>
-                <h3>{step.title}</h3>
-                <p>{step.desc}</p>
-              </article>
-            );
-          })}
-        </div>
+        <ol className="flow-list">
+          {t.home.steps.map((step) => (
+            <li key={step.title} className="card flow-item">
+              <h3>{step.title}</h3>
+              <p className="muted">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

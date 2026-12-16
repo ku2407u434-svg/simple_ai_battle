@@ -187,91 +187,95 @@ export default function NewVisit() {
   }
 
   return (
-    <div className="page narrow">
-      <section className="card">
-        <h1>{t.newVisit.title}</h1>
-        <p className="muted">{t.newVisit.subtitle}</p>
+    <div className="page">
+      <section className="page-header">
+        <div>
+          <h1>{t.newVisit.title}</h1>
+          <p className="muted">{t.newVisit.subtitle}</p>
+        </div>
+      </section>
 
-        <div className="form">
-          <div className="field">
-            <label htmlFor="speech-lang">{t.newVisit.speechLangLabel}</label>
-            <select
-              id="speech-lang"
-              value={speechLang}
-              onChange={(e) => setSpeechLang(e.target.value)}
-            >
-              <option value="gu">ગુજરાતી (Gujarati)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-              <option value="en">English</option>
-            </select>
-          </div>
+      <div className="visit-workspace">
+        <section className="card">
+          <div className="form" style={{ marginTop: 0 }}>
+            <div className="field">
+              <label htmlFor="speech-lang">{t.newVisit.speechLangLabel}</label>
+              <select
+                id="speech-lang"
+                value={speechLang}
+                onChange={(e) => setSpeechLang(e.target.value)}
+              >
+                <option value="gu">ગુજરાતી (Gujarati)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
 
-          <div className="hero-actions" style={{ marginTop: 0 }}>
-            {!recording ? (
+            <div className="hero-actions" style={{ marginTop: 0 }}>
+              {!recording ? (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleStartRecording}
+                  disabled={transcribing || structuring}
+                >
+                  <Mic size={18} aria-hidden="true" />
+                  <span>{t.newVisit.recordBtn}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleStopRecording}
+                >
+                  <Square size={16} aria-hidden="true" />
+                  <span>{t.newVisit.stopBtn}</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={handleStartRecording}
-                disabled={transcribing || structuring}
+                className="btn btn-secondary"
+                onClick={() => setRawNote(SAMPLE_NOTES[speechLang] || SAMPLE_NOTES.en)}
+                disabled={recording || transcribing}
               >
-                <Mic size={18} aria-hidden="true" />
-                <span>{t.newVisit.recordBtn}</span>
+                {t.newVisit.sampleBtn}
               </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger"
-                onClick={handleStopRecording}
-              >
-                <Square size={16} aria-hidden="true" />
-                <span>{t.newVisit.stopBtn}</span>
-              </button>
+            </div>
+
+            {(transcribing || structuring) && (
+              <p className="hint" role="status">
+                {transcribing ? t.newVisit.transcribing : t.newVisit.structuring}
+              </p>
             )}
+
+            <div className="field">
+              <label htmlFor="raw-note">{t.newVisit.rawNoteLabel}</label>
+              <textarea
+                id="raw-note"
+                rows={5}
+                maxLength={4000}
+                value={rawNote}
+                onChange={(e) => setRawNote(e.target.value)}
+                placeholder={t.newVisit.rawNotePlaceholder}
+              />
+            </div>
 
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => setRawNote(SAMPLE_NOTES[speechLang] || SAMPLE_NOTES.en)}
-              disabled={recording || transcribing}
+              onClick={() => runStructuring(rawNote)}
+              disabled={!rawNote.trim() || structuring || transcribing}
             >
-              {t.newVisit.sampleBtn}
+              <Sparkles size={17} aria-hidden="true" />
+              <span>{structuring ? t.newVisit.structuring : t.newVisit.structureBtn}</span>
             </button>
           </div>
+        </section>
 
-          {(transcribing || structuring) && (
-            <p className="hint" role="status">
-              {transcribing ? t.newVisit.transcribing : t.newVisit.structuring}
-            </p>
-          )}
-
-          <div className="field">
-            <label htmlFor="raw-note">{t.newVisit.rawNoteLabel}</label>
-            <textarea
-              id="raw-note"
-              rows={3}
-              maxLength={4000}
-              value={rawNote}
-              onChange={(e) => setRawNote(e.target.value)}
-              placeholder={t.newVisit.rawNotePlaceholder}
-            />
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => runStructuring(rawNote)}
-            disabled={!rawNote.trim() || structuring || transcribing}
-          >
-            <Sparkles size={17} aria-hidden="true" />
-            <span>{structuring ? t.newVisit.structuring : t.newVisit.structureBtn}</span>
-          </button>
-        </div>
-
-        <div className="divider-row">
-          <span>{t.newVisit.draftHeading}</span>
-        </div>
-
-        <form onSubmit={handleSubmit} className="form" style={{ marginTop: 0 }}>
+        <section className="card">
+          <h2>{t.newVisit.draftHeading}</h2>
+          <form onSubmit={handleSubmit} className="form">
           <div className="field">
             <label htmlFor="visit-patient">{t.newVisit.patientLabel}</label>
             <input
@@ -351,7 +355,8 @@ export default function NewVisit() {
             {saving ? t.newVisit.savingBtn : t.newVisit.saveBtn}
           </button>
         </form>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
