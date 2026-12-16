@@ -33,5 +33,6 @@ skills-lock.json
 .venv/
 __pycache__/
 
-# Manim render cache
+# Manim render cache (keep public/media/ output)
 media/
+!/public/media/
