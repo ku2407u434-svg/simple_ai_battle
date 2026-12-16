@@ -665,3 +665,12 @@ p:last-child {
   color: var(--muted);
   margin: 0;
 }
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  opacity: 0.9;
+}

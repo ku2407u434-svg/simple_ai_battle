@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import aiRoutes from './routes/ai.js';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
@@ -22,6 +23,8 @@ app.get('/api/health', (_req, res) => {
     groqConfigured: Boolean(process.env.GROQ_API_KEY),
   });
 });
+
+app.use('/api', aiRoutes);
 
 // Serve built React app in production
 const distDir = path.join(rootDir, 'dist');
