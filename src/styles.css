@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root[data-theme='dark'] {
   --bg: var(--color-bg);
   --surface: var(--color-surface);
@@ -94,7 +96,7 @@ a {
 .main-content {
   flex: 1;
   padding-top: 2rem;
-  padding-bottom: 3.5rem;
+  padding-bottom: 6rem;
 }
 
 /* Navbar & Laal Paar Double Border */
@@ -131,7 +133,7 @@ a {
   align-items: center;
   gap: 0.45rem;
   font-weight: 800;
-  font-variation-settings: 'ROND' 35;
+  font-variation-settings: 'ROND' 100;
   font-size: clamp(15px, 4vw, 18px);
   color: var(--color-text);
   white-space: nowrap;
@@ -198,26 +200,29 @@ a {
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: var(--border-control-width) solid var(--color-border-control);
+  border-radius: 9999px;
   overflow: hidden;
   background: var(--surface-subtle);
+  padding: 2px;
 }
 
 .segmented button {
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 0.35rem 0.55rem;
+  padding: 0.3rem 0.65rem;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  min-height: 34px;
+  min-height: 36px;
+  border-radius: 9999px;
 }
 
 .segmented button.active {
   background: var(--surface);
   color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .icon-btn {
@@ -227,10 +232,11 @@ a {
   min-width: 44px;
   min-height: 44px;
   border: var(--border-control-width) solid var(--color-border-control);
-  border-radius: 8px;
+  border-radius: 9999px;
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
+  box-shadow: 0 4px 14px -4px rgba(31, 26, 26, 0.08);
 }
 
 .auth-pill {
@@ -269,24 +275,30 @@ a {
   background: var(--surface);
 }
 
-/* Buttons & Cards */
+/* Buttons & Floating G2-Curve Bubbles */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.65rem 1.15rem;
-  border-radius: 8px;
+  min-height: 48px;
+  padding: 0.7rem 1.4rem;
+  border-radius: 9999px;
   font-weight: 600;
   font-size: 0.95rem;
   border: 1px solid transparent;
   cursor: pointer;
+  box-shadow: 0 6px 18px -6px rgba(31, 26, 26, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn-sm {
-  min-height: 36px;
-  padding: 0.4rem 0.85rem;
+  min-height: 40px;
+  padding: 0.45rem 1.05rem;
   font-size: 0.88rem;
 }
 
@@ -320,9 +332,10 @@ a {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.35rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px -12px rgba(31, 26, 26, 0.08);
 }
 
 /* Typography & Layout */
@@ -501,13 +514,24 @@ p:last-child {
 }
 
 .field input,
+.field select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 1.1rem;
+  border: var(--border-control-width) solid var(--color-border-control);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
 .field textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  min-height: 112px;
+  padding: 0.85rem 1.1rem;
+  border: var(--border-control-width) solid var(--color-border-control);
+  border-radius: 22px;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
 }
@@ -783,14 +807,74 @@ p:last-child {
 }
 
 .search-input {
-  min-height: 36px;
-  padding: 0.4rem 0.75rem;
+  min-height: 42px;
+  padding: 0.45rem 1rem;
   border: var(--border-control-width) solid var(--color-border-control);
-  border-radius: 8px;
+  border-radius: 9999px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 0.9rem;
+}
+
+/* Tubelight floating navbar lamp tokens */
+.tubelight-idle {
+  color: var(--color-text-muted);
+}
+
+.tubelight-idle:hover {
+  color: var(--color-red);
+}
+
+.tubelight-active {
+  color: var(--color-red);
+}
+
+.tubelight-pill {
+  background: color-mix(in srgb, var(--color-red) 10%, transparent);
+}
+
+.tubelight-bar {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 4px;
+  background: var(--color-red);
+  border-radius: 9999px 9999px 0 0;
+}
+
+.tubelight-glow-lg {
+  position: absolute;
+  width: 48px;
+  height: 22px;
+  background: color-mix(in srgb, var(--color-red) 25%, transparent);
+  border-radius: 9999px;
+  filter: blur(10px);
+  top: -8px;
+  left: -8px;
+}
+
+.tubelight-glow-md {
+  position: absolute;
+  width: 32px;
+  height: 20px;
+  background: color-mix(in srgb, var(--color-red) 25%, transparent);
+  border-radius: 9999px;
+  filter: blur(8px);
+  top: -4px;
+}
+
+.tubelight-glow-sm {
+  position: absolute;
+  width: 16px;
+  height: 14px;
+  background: color-mix(in srgb, var(--color-red) 25%, transparent);
+  border-radius: 9999px;
+  filter: blur(4px);
+  top: 0;
+  left: 8px;
 }
 
 .site-footer {

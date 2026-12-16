@@ -31,8 +31,8 @@
   --color-warning-bg: #fdf5e6;
   --border-width: 1px;
   --border-control-width: 1.5px;
-  --radius-card: 12px;
-  --radius-btn: 8px;
+  --radius-card: 26px;
+  --radius-btn: 9999px;
 }
 
 :root[data-theme='dark'] {
@@ -105,7 +105,7 @@ h1 {
   margin: 0 0 0.75rem;
   font-size: var(--text-h1);
   font-weight: 800;
-  font-variation-settings: 'ROND' 35;
+  font-variation-settings: 'ROND' 100;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
@@ -115,7 +115,7 @@ h3 {
   margin: 0 0 0.5rem;
   font-size: var(--text-h2);
   font-weight: 600;
-  font-variation-settings: 'ROND' 90;
+  font-variation-settings: 'ROND' 100;
   line-height: 1.35;
 }
 
