@@ -33,9 +33,11 @@ export default function About() {
         <video
           src="/media/asha-kolam-flow.mp4"
           controls
+          autoPlay
+          loop
           muted
           playsInline
-          preload="none"
+          preload="metadata"
           style={{ width: '100%', maxWidth: '560px', borderRadius: '8px', marginTop: '0.5rem', display: 'block' }}
         />
       </section>

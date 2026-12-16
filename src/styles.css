@@ -1,3 +1,37 @@
+:root[data-theme='dark'] {
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-subtle: var(--color-urgent-bg);
+  --border: var(--color-border-subtle);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --accent: var(--color-red);
+  --accent-hover: var(--color-red-hover);
+  --accent-text: var(--color-on-red);
+  --accent-soft: var(--color-urgent-bg);
+  --danger: var(--color-red);
+  --danger-bg: var(--color-urgent-bg);
+  --success: var(--color-success);
+  --success-bg: var(--color-success-bg);
+}
+
+:root[data-theme='hc'] {
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --surface-subtle: var(--color-surface);
+  --border: var(--color-border-subtle);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --accent: var(--color-red);
+  --accent-hover: var(--color-red-hover);
+  --accent-text: var(--color-on-red);
+  --accent-soft: var(--color-surface);
+  --danger: var(--color-red);
+  --danger-bg: var(--color-surface);
+  --success: var(--color-success);
+  --success-bg: var(--color-surface);
+}
+
 :root {
   --bg: var(--color-bg);
   --surface: var(--color-surface);
@@ -70,16 +104,15 @@ a {
   background: var(--surface);
 }
 
+/* Use direct tokens from tokens.css so dark and hc themes cascade cleanly */
 .navbar-heritage {
   border-bottom: 3px solid var(--color-red);
+  box-shadow: 0 3px 0 var(--color-bg), 0 4px 0 var(--color-red);
+  margin-bottom: 4px;
 }
 
 .navbar-heritage::after {
-  content: '';
-  display: block;
-  height: 1px;
-  background: var(--color-red);
-  margin-top: 3px;
+  display: none;
 }
 
 .navbar-inner {
