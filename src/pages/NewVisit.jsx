@@ -6,6 +6,7 @@ import { usePreferences } from '../context/PreferencesContext';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import LiveWaveform from '../components/audio/LiveWaveform';
 import SikkuKolamSvg from '../components/heritage/SikkuKolamSvg';
+import FormUploadOcr from '../components/visit/FormUploadOcr';
 
 const DRAFT_KEY = 'asha_visit_draft_v1';
 const REVIEW_STORAGE_KEY = 'asha_pending_review_v1';
@@ -29,6 +30,7 @@ export default function NewVisit() {
   const { recording, seconds, analyser, start, stop } = useVoiceRecorder();
 
   const [speechLang, setSpeechLang] = useState(lang);
+  const [visitMode, setVisitMode] = useState('voice'); // 'voice' | 'form'
   const [rawNote, setRawNote] = useState('');
   const [audioUrl, setAudioUrl] = useState('');
   const [working, setWorking] = useState(false);
@@ -189,8 +191,35 @@ export default function NewVisit() {
   return (
     <div className="page visit-col">
       <section className="card">
-        <h1>{t.newVisit.title}</h1>
-        <p className="muted">{t.newVisit.subtitle}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+          <h1 style={{ margin: 0 }}>{t.newVisit.title}</h1>
+          <div className="segmented" role="tablist" aria-label="Visit entry mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={visitMode === 'voice'}
+              className={visitMode === 'voice' ? 'active' : ''}
+              onClick={() => setVisitMode('voice')}
+            >
+              Voice / Note
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={visitMode === 'form'}
+              className={visitMode === 'form' ? 'active' : ''}
+              onClick={() => setVisitMode('form')}
+            >
+              Upload Form (OCR)
+            </button>
+          </div>
+        </div>
+        <p className="muted" style={{ marginTop: '0.5rem' }}>{t.newVisit.subtitle}</p>
+
+        {visitMode === 'form' ? (
+          <FormUploadOcr />
+        ) : (
+          <>
 
         <div className="field" style={{ marginTop: '1rem' }}>
           <label htmlFor="speech-lang">{t.newVisit.speechLangLabel}</label>
@@ -278,6 +307,8 @@ export default function NewVisit() {
             {t.newVisit.makeRecordBtn}
           </button>
         </div>
+          </>
+        )}
       </section>
     </div>
   );

@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import aiRoutes from './routes/ai.js';
+import ocrRoutes from './routes/ocr.js';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
@@ -35,6 +36,7 @@ export function createApp() {
   });
 
   app.use('/api', aiRoutes);
+  app.use('/api/ocr', ocrRoutes);
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

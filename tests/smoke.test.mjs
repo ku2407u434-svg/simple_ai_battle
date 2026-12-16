@@ -6,6 +6,8 @@ import { createApp } from '../server/index.js';
 import { classifyVisitAlerts } from '../src/utils/alerts.js';
 import { buildVisitsCsv } from '../src/utils/csv.js';
 import { TRANSLATIONS } from '../src/i18n.js';
+import { parseUploadedForm } from '../server/services/documentParser.js';
+import { buildFilledDocx, buildFilledPdf } from '../server/services/exportDoc.js';
 
 let server;
 let baseUrl;
@@ -136,6 +138,51 @@ test('CSV export escapes quotes and commas cleanly', () => {
   ]);
   assert.match(csv, /"Meena, Patel"/);
   assert.match(csv, /"Asha ""1"""/);
+});
+
+test('OCR and document export routes require Firebase authentication', async () => {
+  for (const route of ['/api/ocr/parse-form', '/api/ocr/export/pdf', '/api/ocr/export/docx']) {
+    const resp = await fetch(`${baseUrl}${route}`, { method: 'POST' });
+    assert.equal(resp.status, 401, `Expected 401 for unauthenticated ${route}`);
+  }
+});
+
+test('Sample PDF & DOCX forms parse into fields and export as valid PDF & DOCX', async () => {
+  const pdfBuf = fs.readFileSync(path.resolve(process.cwd(), 'public/samples/sample-anc-form.pdf'));
+  const parsedPdf = await parseUploadedForm({
+    buffer: pdfBuf,
+    mimetype: 'application/pdf',
+    originalname: 'sample-anc-form.pdf',
+  });
+  assert.equal(parsedPdf.source_file_type, 'pdf');
+  assert.ok(parsedPdf.fields.length >= 4, 'Expected detected fields from sample PDF');
+
+  const docxBuf = fs.readFileSync(path.resolve(process.cwd(), 'public/samples/sample-anc-form.docx'));
+  const parsedDocx = await parseUploadedForm({
+    buffer: docxBuf,
+    mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    originalname: 'sample-anc-form.docx',
+  });
+  assert.equal(parsedDocx.source_file_type, 'docx');
+  assert.ok(parsedDocx.fields.length >= 4, 'Expected detected fields from sample DOCX');
+
+  const sampleFields = [
+    { id: 'patient_name', label: 'Patient Name', value: 'Rekhaben Patel' },
+    { id: 'age', label: 'Age (Years)', value: '26' },
+  ];
+  const outPdf = await buildFilledPdf({
+    form_title: parsedPdf.form_title,
+    fields: sampleFields,
+    worker_name: 'Meena Patel',
+  });
+  assert.equal(outPdf.subarray(0, 5).toString('utf8'), '%PDF-');
+
+  const outDocx = await buildFilledDocx({
+    form_title: parsedDocx.form_title,
+    fields: sampleFields,
+    worker_name: 'Meena Patel',
+  });
+  assert.equal(outDocx.subarray(0, 2).toString('utf8'), 'PK');
 });
 
 test('Firestore security rules enforce required AI-Battle invariants', () => {
