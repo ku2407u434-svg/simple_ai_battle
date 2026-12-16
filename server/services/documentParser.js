@@ -182,3 +182,71 @@ export async function parseUploadedForm(file) {
 
   throw new Error('Unsupported file type. Upload a JPG, PNG, PDF, or DOCX file.');
 }
+
+export async function mapTranscriptToFormFields(transcript, fields = [], language = 'gu') {
+  const cleanText = String(transcript || '').trim();
+  if (!cleanText || !Array.isArray(fields) || fields.length === 0) {
+    return {};
+  }
+
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    return {};
+  }
+
+  const todayIst = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const schemaSummary = fields.map((f) => ({
+    id: f.id,
+    label: f.label,
+    type: f.type,
+    options: f.options,
+  }));
+
+  const systemPrompt = [
+    'You fill medical form blanks for an Indian ASHA health worker from her spoken note.',
+    `Today's date in India (IST) is ${todayIst}.`,
+    `Spoken language hint: ${language}.`,
+    `Target form fields: ${JSON.stringify(schemaSummary)}`,
+    'Return ONLY a JSON object: { "values": { "<field_id>": "<string value or null>" } }.',
+    'Rules:',
+    '- Map spoken facts ONLY to the provided field IDs.',
+    '- Convert relative dates (e.g. "3 days later", "3 divas pachhi", "next Thursday") to YYYY-MM-DD for type="date" fields.',
+    '- For type="number", return digits only (e.g. "26").',
+    '- For type="select", pick the exact matching option if provided.',
+    '- For unmentioned fields, omit the key or set null. Never invent facts.',
+  ].join('\n');
+
+  const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-20b',
+      temperature: 0.1,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: cleanText.slice(0, 4000) },
+      ],
+    }),
+  });
+
+  if (!resp.ok) {
+    throw new Error(`Form field mapping failed (${resp.status})`);
+  }
+
+  const data = await resp.json();
+  const parsed = JSON.parse(data?.choices?.[0]?.message?.content || '{}');
+  const rawValues = parsed?.values && typeof parsed.values === 'object' ? parsed.values : {};
+
+  const allowedIds = new Set(fields.map((f) => f.id));
+  const cleanValues = {};
+  for (const [k, v] of Object.entries(rawValues)) {
+    if (allowedIds.has(k) && v !== null && v !== undefined && String(v).trim() !== '') {
+      cleanValues[k] = String(v).trim().slice(0, 1500);
+    }
+  }
+  return cleanValues;
+}

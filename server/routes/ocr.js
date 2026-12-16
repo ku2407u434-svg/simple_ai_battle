@@ -2,7 +2,8 @@ import express from 'express';
 import multer from 'multer';
 import { verifyFirebaseToken } from '../middleware/verifyFirebaseToken.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
-import { parseUploadedForm } from '../services/documentParser.js';
+import { mapTranscriptToFormFields, parseUploadedForm } from '../services/documentParser.js';
+import { transcribeAudioWithGroq } from './ai.js';
 import { buildFilledDocx, buildFilledPdf } from '../services/exportDoc.js';
 
 const router = express.Router();
@@ -23,6 +24,42 @@ router.post('/parse-form', verifyFirebaseToken, ocrRateLimit, upload.single('fil
     return res.json(result);
   } catch (err) {
     return res.status(400).json({ error: err.message || 'Could not parse form.' });
+  }
+});
+
+router.post('/fill-form-from-voice', verifyFirebaseToken, ocrRateLimit, upload.single('audio'), async (req, res) => {
+  const language = String(req.body?.language || 'gu');
+  let fields = [];
+  try {
+    fields = typeof req.body?.fields === 'string' ? JSON.parse(req.body.fields) : req.body?.fields || [];
+  } catch {
+    return res.status(400).json({ error: 'Invalid fields JSON payload.' });
+  }
+
+  if (!Array.isArray(fields) || fields.length === 0) {
+    return res.status(400).json({ error: 'Parsed form fields are required.' });
+  }
+
+  try {
+    let transcript = String(req.body?.transcript || '').trim();
+    if (req.file?.buffer?.length) {
+      const stt = await transcribeAudioWithGroq(
+        req.file.buffer,
+        req.file.mimetype,
+        req.file.originalname,
+        language
+      );
+      transcript = stt.text;
+    }
+
+    if (!transcript) {
+      return res.status(400).json({ error: 'Could not hear speech. Please try again or type.' });
+    }
+
+    const values = await mapTranscriptToFormFields(transcript, fields, language);
+    return res.json({ transcript, values });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Voice-to-form mapping failed.' });
   }
 });
 

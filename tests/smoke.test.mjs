@@ -6,7 +6,7 @@ import { createApp } from '../server/index.js';
 import { classifyVisitAlerts } from '../src/utils/alerts.js';
 import { buildVisitsCsv } from '../src/utils/csv.js';
 import { TRANSLATIONS } from '../src/i18n.js';
-import { parseUploadedForm } from '../server/services/documentParser.js';
+import { mapTranscriptToFormFields, parseUploadedForm } from '../server/services/documentParser.js';
 import { buildFilledDocx, buildFilledPdf } from '../server/services/exportDoc.js';
 
 let server;
@@ -141,7 +141,12 @@ test('CSV export escapes quotes and commas cleanly', () => {
 });
 
 test('OCR and document export routes require Firebase authentication', async () => {
-  for (const route of ['/api/ocr/parse-form', '/api/ocr/export/pdf', '/api/ocr/export/docx']) {
+  for (const route of [
+    '/api/ocr/parse-form',
+    '/api/ocr/fill-form-from-voice',
+    '/api/ocr/export/pdf',
+    '/api/ocr/export/docx',
+  ]) {
     const resp = await fetch(`${baseUrl}${route}`, { method: 'POST' });
     assert.equal(resp.status, 401, `Expected 401 for unauthenticated ${route}`);
   }
@@ -183,6 +188,13 @@ test('Sample PDF & DOCX forms parse into fields and export as valid PDF & DOCX',
     worker_name: 'Meena Patel',
   });
   assert.equal(outDocx.subarray(0, 2).toString('utf8'), 'PK');
+
+  const mapped = await mapTranscriptToFormFields(
+    'દર્દીનું નામ રેખાબેન પટેલ, ઉંમર ૨૬ વર્ષ, બીપી ૧૫૦/૯૫, ૩ દિવસ પછી ફોલો-અપ.',
+    parsedPdf.fields,
+    'gu'
+  );
+  assert.ok(Object.keys(mapped).length >= 2, 'Expected voice transcript to fill at least 2 OCR fields');
 });
 
 test('Firestore security rules enforce required AI-Battle invariants', () => {
