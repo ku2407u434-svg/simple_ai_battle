@@ -28,3 +28,7 @@ Thumbs.db
 # Local agent skills & lockfile
 .agents/
 skills-lock.json
+
+# Python virtual environment
+.venv/
+__pycache__/

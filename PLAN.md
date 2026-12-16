@@ -27,7 +27,7 @@ The browser records audio and our server sends it to Groq, so the API key stays 
 
 | Layer | Choice |
 | --- | --- |
-| Frontend | HTML, CSS, vanilla JavaScript, Firebase web SDK |
+| Frontend | React + Vite (simple, minimalistic UI), Firebase web SDK |
 | Server | Node.js with Express: serves the pages and calls Groq |
 | Database | Cloud Firestore |
 | Login | Firebase Authentication (email and password) |

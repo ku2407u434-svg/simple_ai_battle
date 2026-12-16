@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - name: string (required, 1..100 chars) - User display name
+    //   - email: string (required, 1..200 chars, valid email) - User email
+    //   - role: string (required, 'worker' | 'supervisor', immutable on update;
+    //     must be 'worker' on client create)
+    //   - createdAt: timestamp (optional, immutable on update)
+    //
+    // Collection: visits
+    // Document ID: {visitId} (auto-generated)
+    // Fields:
+    //   - workerId: string (required, 1..128 chars, immutable on update) - Creator UID
+    //   - workerName: string (optional, 0..100 chars) - Denormalized worker name
+    //   - patient: string (required, 1..120 chars) - Patient name/identifier
+    //   - visitType: string (required, 1..80 chars) - Type of ASHA visit
+    //   - summary: string (required, 1..2000 chars) - Structured visit summary
+    //   - followUpDate: string | null (optional, <= 30 chars if string) - Follow-up date
+    //   - urgent: bool (required) - Whether case requires urgent supervisor attention
+    //   - createdAt: timestamp (required, immutable on update) - Creation time
+    //
+    // Collection: feedback
+    // Document ID: {feedbackId} (auto-generated)
+    // Fields:
+    //   - name: string (required, 1..100 chars) - Sender name
+    //   - message: string (required, 1..2000 chars) - Feedback message
+    //   - createdAt: timestamp (required) - Submission time
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the document by UID path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user has the 'supervisor' role in /users/{uid}
+    function isSupervisor() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'supervisor';
+    }
+
+    // Validate that all required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields are not modified, added, or removed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field (if present, must be string within bounds)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() > 0 &&
+        email.size() <= 200 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['name', 'email', 'role', 'createdAt']) &&
+        hasRequiredFields(['name', 'email', 'role']) &&
+        validStringLength('name', 1, 100) &&
+        validStringLength('email', 1, 200) &&
+        isValidEmail(data.email) &&
+        data.role in ['worker', 'supervisor'] &&
+        (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function isValidVisit(data) {
+      return hasOnlyAllowedFields([
+          'workerId',
+          'workerName',
+          'patient',
+          'visitType',
+          'summary',
+          'followUpDate',
+          'urgent',
+          'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'workerId',
+          'patient',
+          'visitType',
+          'summary',
+          'urgent',
+          'createdAt'
+        ]) &&
+        validStringLength('workerId', 1, 128) &&
+        isValidOptionalString('workerName', 0, 100) &&
+        validStringLength('patient', 1, 120) &&
+        validStringLength('visitType', 1, 80) &&
+        validStringLength('summary', 1, 2000) &&
+        (!('followUpDate' in data) ||
+         data.followUpDate == null ||
+         (data.followUpDate is string && data.followUpDate.size() <= 30)) &&
+        data.urgent is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return hasOnlyAllowedFields(['name', 'message', 'createdAt']) &&
+        hasRequiredFields(['name', 'message', 'createdAt']) &&
+        validStringLength('name', 1, 100) &&
+        validStringLength('message', 1, 2000) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Users collection:
+    // - Owner or supervisor can read profile
+    // - Owner can create own profile ONLY as 'worker'
+    // - Owner can update own name/email; 'role' and 'createdAt' are immutable
+    // - Client delete is denied
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isSupervisor();
+
+      allow create: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.role == 'worker';
+
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        request.resource.data.role == resource.data.role &&
+        areImmutableFieldsUnchanged(['role', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // Visits collection:
+    // - Worker can read/update/delete own visits; supervisor can read/update/delete all
+    // - Authenticated user can create visit with workerId == request.auth.uid
+    // - workerId and createdAt are immutable on update
+    match /visits/{visitId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.workerId == request.auth.uid || isSupervisor());
+
+      allow create: if isAuthenticated() &&
+        isValidVisit(request.resource.data) &&
+        request.resource.data.workerId == request.auth.uid;
+
+      allow update: if isAuthenticated() &&
+        isValidVisit(request.resource.data) &&
+        areImmutableFieldsUnchanged(['workerId', 'createdAt']) &&
+        (resource.data.workerId == request.auth.uid || isSupervisor());
+
+      allow delete: if isAuthenticated() &&
+        (resource.data.workerId == request.auth.uid || isSupervisor());
+    }
+
+    // Feedback collection:
+    // - Anyone (including unauthenticated visitors) can create valid feedback
+    // - Only supervisors can read feedback
+    // - Client update and delete are denied
+    match /feedback/{feedbackId} {
+      allow read: if isSupervisor();
+
+      allow create: if isValidFeedback(request.resource.data);
+
+      allow update, delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
