@@ -1,0 +1,164 @@
+@font-face {
+  font-family: 'Allo';
+  src: url('/fonts/AlloVariable-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2026, U+20B9;
+}
+
+:root {
+  --font-scale: 1;
+  --text-h1: 2rem;      /* 32px at 100% */
+  --text-h2: 1.3125rem; /* 21px at 100% */
+  --text-body: 1.0625rem; /* 17px at 100% */
+  --text-sm: 0.875rem;  /* 14px at 100% */
+
+  /* Light (Default) */
+  --color-red: #b3121b;
+  --color-red-hover: #8f0e15;
+  --color-bg: #faf7f5;
+  --color-surface: #ffffff;
+  --color-text: #1f1a1a;
+  --color-text-muted: #5c4f4e;
+  --color-on-red: #ffffff;
+  --color-border-control: #8a7a78;
+  --color-border-subtle: #ddd3ce;
+  --color-focus-ring: #1f1a1a;
+  --color-urgent-bg: #fdf0f0;
+  --color-success: #1b6b3a;
+  --color-success-bg: #eef7f1;
+  --color-warning: #8a4b00;
+  --color-warning-bg: #fdf5e6;
+  --border-width: 1px;
+  --border-control-width: 1.5px;
+  --radius-card: 12px;
+  --radius-btn: 8px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-red: #ff7a70;
+  --color-red-hover: #ff978f;
+  --color-bg: #181314;
+  --color-surface: #241c1d;
+  --color-text: #f5edea;
+  --color-text-muted: #c4b4b0;
+  --color-on-red: #181314;
+  --color-border-control: #9e8d8a;
+  --color-border-subtle: #3d3032;
+  --color-focus-ring: #f5edea;
+  --color-urgent-bg: #361b1d;
+  --color-success: #6ce09a;
+  --color-success-bg: #162c1e;
+  --color-warning: #f5c065;
+  --color-warning-bg: #2e2312;
+}
+
+:root[data-theme='hc'] {
+  color-scheme: light;
+  --color-red: #8b0000;
+  --color-red-hover: #000000;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #000000;
+  --color-text-muted: #000000;
+  --color-on-red: #ffffff;
+  --color-border-control: #000000;
+  --color-border-subtle: #000000;
+  --color-focus-ring: #000000;
+  --color-urgent-bg: #ffffff;
+  --color-success: #1b6b3a;
+  --color-success-bg: #ffffff;
+  --color-warning: #8a4b00;
+  --color-warning-bg: #ffffff;
+  --border-width: 2px;
+  --border-control-width: 2px;
+}
+
+html {
+  font-size: calc(16px * var(--font-scale));
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: 'Allo', 'Baloo 2', 'Baloo Bhai 2', system-ui, -apple-system, sans-serif;
+  font-size: var(--text-body);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  font-variation-settings: 'ROND' 100;
+  font-synthesis: none;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+form,
+section {
+  scroll-margin-top: 80px;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-h1);
+  font-weight: 800;
+  font-variation-settings: 'ROND' 35;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h2,
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-h2);
+  font-weight: 600;
+  font-variation-settings: 'ROND' 90;
+  line-height: 1.35;
+}
+
+h3 {
+  font-size: 1.1rem;
+}
+
+/* Indic vertical matra clearance */
+:lang(hi),
+:lang(gu) {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+:lang(hi) h1,
+:lang(hi) h2,
+:lang(hi) h3,
+:lang(gu) h1,
+:lang(gu) h2,
+:lang(gu) h3 {
+  line-height: 1.45;
+}
+
+:lang(hi) .btn,
+:lang(gu) .btn {
+  padding-bottom: 13px;
+}
+
+/* Focus & inline links */
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.inline-link {
+  color: var(--color-red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+  font-weight: 600;
+}
+
+.inline-link:hover {
+  color: var(--color-red-hover);
+  text-decoration-thickness: 2.5px;
+}

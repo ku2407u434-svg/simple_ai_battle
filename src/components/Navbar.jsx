@@ -12,7 +12,7 @@ const LANGS = [
 
 export default function Navbar() {
   const { user, profile, logout } = useAuth();
-  const { lang, setLang, theme, setTheme, fontSize, setFontSize, t } = usePreferences();
+  const { lang, setLang, theme, cycleTheme, fontScale, cycleFontScale, t } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -77,38 +77,20 @@ export default function Navbar() {
               ))}
             </div>
 
-            <div className="segmented" role="group" aria-label="Text size">
-              <button
-                type="button"
-                className={fontSize === 'sm' ? 'active' : ''}
-                aria-label={t.a11y.fontSmaller}
-                onClick={() => setFontSize('sm')}
-              >
-                A-
-              </button>
-              <button
-                type="button"
-                className={fontSize === 'md' ? 'active' : ''}
-                aria-label={t.a11y.fontNormal}
-                onClick={() => setFontSize('md')}
-              >
-                A
-              </button>
-              <button
-                type="button"
-                className={fontSize === 'lg' ? 'active' : ''}
-                aria-label={t.a11y.fontLarger}
-                onClick={() => setFontSize('lg')}
-              >
-                A+
-              </button>
-            </div>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
+              onClick={cycleFontScale}
+            >
+              {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
+            </button>
 
             <button
               type="button"
               className="icon-btn"
-              aria-label={theme === 'dark' ? t.a11y.toggleLight : t.a11y.toggleDark}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label={`Theme: ${theme}`}
+              onClick={cycleTheme}
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
             </button>
