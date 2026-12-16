@@ -6,6 +6,8 @@ import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 
+const DRAFT_KEY = 'asha_visit_draft_v1';
+
 const SAMPLE_NOTES = {
   gu: 'મીનાબેન, ૭મો મહિનો ગર્ભાવસ્થા, લોહીનું દબાણ થોડું વધારે છે અને ચક્કર આવે છે. આયર્ન ગોળીઓ આપી છે. આવતા અઠવાડિયે તરત ફોલો-અપ જરૂરી છે.',
   hi: 'रेखा देवी, प्रसव के बाद 5वां दिन, हल्का बुखार और कमजोरी है। आयरन की गोली दी और 3 दिन बाद दोबारा जांच के लिए कहा।',
@@ -31,6 +33,7 @@ export default function NewVisit() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -38,6 +41,37 @@ export default function NewVisit() {
   useEffect(() => {
     setSpeechLang(lang);
   }, [lang]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.rawNote || d.patient || d.summary) {
+        if (d.rawNote) setRawNote(d.rawNote);
+        if (d.patient) setPatient(d.patient);
+        if (d.visitType) setVisitType(d.visitType);
+        if (d.summary) setSummary(d.summary);
+        if (d.followUpDate) setFollowUpDate(d.followUpDate);
+        if (typeof d.urgent === 'boolean') setUrgent(d.urgent);
+        setDraftRestored(true);
+      }
+    } catch {
+      // ignore corrupted local draft
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!rawNote && !patient && !summary && !followUpDate && !urgent) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ rawNote, patient, visitType, summary, followUpDate, urgent })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [rawNote, patient, visitType, summary, followUpDate, urgent]);
 
   if (loading) {
     return (
@@ -178,6 +212,8 @@ export default function NewVisit() {
       setSummary('');
       setFollowUpDate('');
       setUrgent(false);
+      setDraftRestored(false);
+      localStorage.removeItem(DRAFT_KEY);
       setSaved(true);
     } catch (err) {
       setError(err.message || 'Failed to save visit.');
@@ -193,6 +229,26 @@ export default function NewVisit() {
           <h1>{t.newVisit.title}</h1>
           <p className="muted">{t.newVisit.subtitle}</p>
         </div>
+        {draftRestored && (
+          <div className="alert alert-success" role="status" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <span>{t.newVisit.draftRestored}</span>
+            <button
+              type="button"
+              className="btn-ghost-sm"
+              onClick={() => {
+                localStorage.removeItem(DRAFT_KEY);
+                setRawNote('');
+                setPatient('');
+                setSummary('');
+                setFollowUpDate('');
+                setUrgent(false);
+                setDraftRestored(false);
+              }}
+            >
+              {t.newVisit.clearDraft}
+            </button>
+          </div>
+        )}
       </section>
 
       <div className="visit-workspace">

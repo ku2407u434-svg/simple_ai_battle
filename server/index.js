@@ -11,31 +11,53 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
-const app = express();
-const PORT = process.env.PORT || 3001;
+export function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
-app.use(express.json({ limit: '2mb' }));
-
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'asha-voice-server',
-    groqConfigured: Boolean(process.env.GROQ_API_KEY),
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
+    next();
   });
-});
 
-app.use('/api', aiRoutes);
+  app.use(express.json({ limit: '1mb' }));
 
-// Serve built React app in production
-const distDir = path.join(rootDir, 'dist');
-app.use(express.static(distDir));
-app.get('/{*splat}', (req, res, next) => {
-  if (req.path.startsWith('/api/')) return next();
-  res.sendFile(path.join(distDir, 'index.html'), (err) => {
-    if (err) res.status(404).send('Run `npm run build` first or use Vite dev server.');
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'asha-voice-server',
+      groqConfigured: Boolean(process.env.GROQ_API_KEY),
+    });
   });
-});
 
-app.listen(PORT, () => {
-  console.log(`ASHA Voice server listening on http://localhost:${PORT}`);
-});
+  app.use('/api', aiRoutes);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  const distDir = path.join(rootDir, 'dist');
+  app.use(express.static(distDir));
+  app.get('/{*splat}', (_req, res) => {
+    res.sendFile(path.join(distDir, 'index.html'), (err) => {
+      if (err) res.status(404).send('Run `npm run build` first or use Vite dev server.');
+    });
+  });
+
+  return app;
+}
+
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectRun) {
+  const app = createApp();
+  const PORT = process.env.PORT || 3001;
+  app.listen(PORT, () => {
+    console.log(`ASHA Voice server listening on http://localhost:${PORT}`);
+  });
+}

@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createApp } from '../server/index.js';
+import { classifyVisitAlerts } from '../src/utils/alerts.js';
+import { TRANSLATIONS } from '../src/i18n.js';
+
+let server;
+let baseUrl;
+
+test.before(async () => {
+  const app = createApp();
+  await new Promise((resolve) => {
+    server = app.listen(0, () => {
+      const { port } = server.address();
+      baseUrl = `http://127.0.0.1:${port}`;
+      resolve();
+    });
+  });
+});
+
+test.after(async () => {
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('GET /api/health returns ok and security headers', async () => {
+  const resp = await fetch(`${baseUrl}/api/health`);
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(resp.headers.get('x-frame-options'), 'DENY');
+  assert.equal(resp.headers.get('x-powered-by'), null);
+
+  const body = await resp.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.service, 'asha-voice-server');
+});
+
+test('Protected AI routes reject missing or invalid Firebase ID tokens', async () => {
+  const r1 = await fetch(`${baseUrl}/api/structure`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note: 'test' }),
+  });
+  assert.equal(r1.status, 401);
+
+  const r2 = await fetch(`${baseUrl}/api/structure`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer invalid.jwt.token',
+    },
+    body: JSON.stringify({ note: 'test' }),
+  });
+  assert.equal(r2.status, 401);
+
+  const r3 = await fetch(`${baseUrl}/api/transcribe`, {
+    method: 'POST',
+  });
+  assert.equal(r3.status, 401);
+});
+
+test('Unknown /api route returns 404 JSON', async () => {
+  const resp = await fetch(`${baseUrl}/api/nonexistent`);
+  assert.equal(resp.status, 404);
+  const body = await resp.json();
+  assert.ok(body.error);
+});
+
+test('All 6 SPA frontend routes return 200 HTML from dist/', async () => {
+  const routes = ['/', '/about', '/login', '/new-visit', '/dashboard', '/contact'];
+  for (const route of routes) {
+    const resp = await fetch(`${baseUrl}${route}`);
+    assert.equal(resp.status, 200, `Expected 200 for ${route}`);
+    const html = await resp.text();
+    assert.match(html, /<div id="root"><\/div>/, `Missing root mount on ${route}`);
+  }
+});
+
+test('Warning & notification classifier handles urgent, overdue, dueSoon, and resolved visits', () => {
+  const today = '2026-12-16';
+  const visits = [
+    { id: '1', urgent: true, followUpDate: '2026-12-14', followUpDone: false }, // urgent + overdue
+    { id: '2', urgent: false, followUpDate: '2026-12-17', followUpDone: false }, // dueSoon
+    { id: '3', urgent: false, followUpDate: '2026-12-25', followUpDone: false }, // later
+    { id: '4', urgent: true, followUpDate: '2026-12-10', followUpDone: true }, // resolved
+  ];
+
+  const result = classifyVisitAlerts(visits, today);
+  assert.equal(result.urgent.length, 1);
+  assert.equal(result.overdue.length, 1);
+  assert.equal(result.dueSoon.length, 1);
+  assert.equal(result.totalAlerts, 2); // id '1' deduplicated + id '2'
+});
+
+test('Multi-language i18n satisfies EN, HI, GU parity', () => {
+  for (const lang of ['en', 'hi', 'gu']) {
+    assert.ok(TRANSLATIONS[lang], `Missing ${lang} translations`);
+    for (const section of Object.keys(TRANSLATIONS.en)) {
+      assert.ok(TRANSLATIONS[lang][section], `Missing ${lang}.${section}`);
+    }
+  }
+});
+
+test('Firestore security rules enforce required AI-Battle invariants', () => {
+  const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
+  const rules = fs.readFileSync(rulesPath, 'utf8');
+  assert.match(rules, /request\.resource\.data\.role == 'worker'/);
+  assert.match(rules, /areImmutableFieldsUnchanged\(\['role', 'createdAt'\]\)/);
+  assert.match(rules, /resource\.data\.workerId == request\.auth\.uid/);
+  assert.match(rules, /isSupervisor\(\)/);
+  assert.match(rules, /followUpDone/);
+});

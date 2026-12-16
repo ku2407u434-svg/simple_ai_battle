@@ -7,12 +7,21 @@ import {
   onSnapshot,
   orderBy,
   query,
+  updateDoc,
   where,
 } from 'firebase/firestore';
-import { AlertTriangle, CalendarClock, ClipboardList, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  Trash2,
+} from 'lucide-react';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { classifyVisitAlerts } from '../utils/alerts';
 
 export default function Dashboard() {
   const { user, profile, loading } = useAuth();
@@ -23,8 +32,12 @@ export default function Dashboard() {
   const [filter, setFilter] = useState('all');
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState('');
+  const [notifPermission, setNotifPermission] = useState(() =>
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+  );
 
   const isSupervisor = profile?.role === 'supervisor';
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
     if (!user) return;
@@ -72,6 +85,20 @@ export default function Dashboard() {
     };
   }, [user, isSupervisor]);
 
+  const alerts = classifyVisitAlerts(visits, todayStr);
+
+  useEffect(() => {
+    if (notifPermission === 'granted' && alerts.totalAlerts > 0 && typeof Notification !== 'undefined') {
+      const parts = [];
+      if (alerts.urgent.length) parts.push(`${alerts.urgent.length} urgent`);
+      if (alerts.overdue.length) parts.push(`${alerts.overdue.length} overdue`);
+      if (alerts.dueSoon.length) parts.push(`${alerts.dueSoon.length} due soon`);
+      new Notification('ASHA Voice Alert', {
+        body: `Active warnings: ${parts.join(', ')}.`,
+      });
+    }
+  }, [notifPermission, alerts.totalAlerts]);
+
   if (loading) {
     return (
       <div className="page">
@@ -94,14 +121,24 @@ export default function Dashboard() {
     );
   }
 
-  const urgentCount = visits.filter((v) => v.urgent).length;
-  const followUpCount = visits.filter((v) => Boolean(v.followUpDate)).length;
+  const urgentCount = visits.filter((v) => v.urgent && !v.followUpDone).length;
+  const followUpCount = visits.filter((v) => Boolean(v.followUpDate) && !v.followUpDone).length;
 
   const filteredVisits = visits.filter((v) => {
-    if (filter === 'urgent') return v.urgent;
-    if (filter === 'followup') return Boolean(v.followUpDate);
+    if (filter === 'urgent') return v.urgent && !v.followUpDone;
+    if (filter === 'followup') return Boolean(v.followUpDate) && !v.followUpDone;
     return true;
   });
+
+  async function handleToggleDone(visit) {
+    try {
+      await updateDoc(doc(db, 'visits', visit.id), {
+        followUpDone: !visit.followUpDone,
+      });
+    } catch (err) {
+      setError(err.message || 'Could not update visit status.');
+    }
+  }
 
   async function handleDelete(id) {
     try {
@@ -109,6 +146,12 @@ export default function Dashboard() {
     } catch (err) {
       setError(err.message || 'Could not delete visit.');
     }
+  }
+
+  async function handleEnableAlerts() {
+    if (typeof Notification === 'undefined') return;
+    const perm = await Notification.requestPermission();
+    setNotifPermission(perm);
   }
 
   return (
@@ -121,10 +164,36 @@ export default function Dashboard() {
             {t.dashboard.roleNote}: <span className="role-chip">{profile?.role || 'worker'}</span>
           </p>
         </div>
-        <Link to="/new-visit" className="btn btn-primary">
-          {t.nav.newVisit}
-        </Link>
+        <div className="hero-actions" style={{ marginTop: 0 }}>
+          {notifPermission !== 'unsupported' && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleEnableAlerts}
+              disabled={notifPermission === 'granted'}
+            >
+              <Bell size={17} aria-hidden="true" />
+              <span>
+                {notifPermission === 'granted' ? t.dashboard.alertsEnabled : t.dashboard.enableAlertsBtn}
+              </span>
+            </button>
+          )}
+          <Link to="/new-visit" className="btn btn-primary">
+            {t.nav.newVisit}
+          </Link>
+        </div>
       </section>
+
+      {alerts.totalAlerts > 0 && (
+        <section className="alert alert-error" role="alert" aria-live="polite">
+          <strong>{t.dashboard.warningTitle}:</strong>{' '}
+          {alerts.urgent.length > 0 && `${alerts.urgent.length} ${t.dashboard.warningUrgent}`}
+          {alerts.urgent.length > 0 && (alerts.overdue.length > 0 || alerts.dueSoon.length > 0) && ' · '}
+          {alerts.overdue.length > 0 && `${alerts.overdue.length} ${t.dashboard.warningOverdue}`}
+          {alerts.overdue.length > 0 && alerts.dueSoon.length > 0 && ' · '}
+          {alerts.dueSoon.length > 0 && `${alerts.dueSoon.length} ${t.dashboard.warningDueSoon}`}
+        </section>
+      )}
 
       <section className="grid-3" aria-label="Visit summary metrics">
         <article className="card stat-card">
@@ -191,49 +260,70 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="visit-list" style={{ marginTop: '1rem' }}>
-            {filteredVisits.map((v) => (
-              <article key={v.id} className="card visit-card">
-                <div className="visit-top">
-                  <div>
-                    <div className="visit-title-row">
-                      <h3>{v.patient}</h3>
-                      <span className="type-chip">{v.visitType}</span>
-                      {v.urgent && (
-                        <span className="urgent-chip">
-                          <AlertTriangle size={13} aria-hidden="true" />
-                          <span>{t.dashboard.urgentBadge}</span>
-                        </span>
+            {filteredVisits.map((v) => {
+              const isOverdue = Boolean(v.followUpDate && v.followUpDate < todayStr && !v.followUpDone);
+              return (
+                <article key={v.id} className="card visit-card">
+                  <div className="visit-top">
+                    <div>
+                      <div className="visit-title-row">
+                        <h3>{v.patient}</h3>
+                        <span className="type-chip">{v.visitType}</span>
+                        {v.urgent && !v.followUpDone && (
+                          <span className="urgent-chip">
+                            <AlertTriangle size={13} aria-hidden="true" />
+                            <span>{t.dashboard.urgentBadge}</span>
+                          </span>
+                        )}
+                        {isOverdue && (
+                          <span className="urgent-chip">
+                            <span>{t.dashboard.overdueBadge}</span>
+                          </span>
+                        )}
+                        {v.followUpDone && (
+                          <span className="role-chip">{t.dashboard.doneBadge}</span>
+                        )}
+                      </div>
+                      {isSupervisor && v.workerName && (
+                        <p className="hint">
+                          {t.dashboard.workerPrefix} {v.workerName}
+                        </p>
                       )}
                     </div>
-                    {isSupervisor && v.workerName && (
-                      <p className="hint">
-                        {t.dashboard.workerPrefix} {v.workerName}
-                      </p>
-                    )}
+                    <div className="nav-controls">
+                      <button
+                        type="button"
+                        className="btn-ghost-sm"
+                        onClick={() => handleToggleDone(v)}
+                      >
+                        <CheckCircle2 size={15} aria-hidden="true" />
+                        <span>{v.followUpDone ? t.dashboard.reopenBtn : t.dashboard.markDoneBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost-sm"
+                        onClick={() => handleDelete(v.id)}
+                        aria-label={`${t.dashboard.deleteBtn} ${v.patient}`}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        <span>{t.dashboard.deleteBtn}</span>
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="btn-ghost-sm"
-                    onClick={() => handleDelete(v.id)}
-                    aria-label={`${t.dashboard.deleteBtn} ${v.patient}`}
-                  >
-                    <Trash2 size={15} aria-hidden="true" />
-                    <span>{t.dashboard.deleteBtn}</span>
-                  </button>
-                </div>
 
-                <p className="visit-summary">{v.summary}</p>
+                  <p className="visit-summary">{v.summary}</p>
 
-                {v.followUpDate && (
-                  <p className="visit-meta">
-                    <CalendarClock size={15} aria-hidden="true" />
-                    <span>
-                      {t.dashboard.followUpPrefix} <strong>{v.followUpDate}</strong>
-                    </span>
-                  </p>
-                )}
-              </article>
-            ))}
+                  {v.followUpDate && (
+                    <p className="visit-meta">
+                      <CalendarClock size={15} aria-hidden="true" />
+                      <span>
+                        {t.dashboard.followUpPrefix} <strong>{v.followUpDate}</strong>
+                      </span>
+                    </p>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

@@ -26,6 +26,7 @@ service cloud.firestore {
     //   - visitType: string (required, 1..80 chars) - Type of ASHA visit
     //   - summary: string (required, 1..2000 chars) - Structured visit summary
     //   - followUpDate: string | null (optional, <= 30 chars if string) - Follow-up date
+    //   - followUpDone: bool (optional) - Whether urgent/due follow-up is resolved
     //   - urgent: bool (required) - Whether case requires urgent supervisor attention
     //   - createdAt: timestamp (required, immutable on update) - Creation time
     //
@@ -119,6 +120,7 @@ service cloud.firestore {
           'visitType',
           'summary',
           'followUpDate',
+          'followUpDone',
           'urgent',
           'createdAt'
         ]) &&
@@ -138,6 +140,7 @@ service cloud.firestore {
         (!('followUpDate' in data) ||
          data.followUpDate == null ||
          (data.followUpDate is string && data.followUpDate.size() <= 30)) &&
+        (!('followUpDone' in data) || data.followUpDone is bool) &&
         data.urgent is bool &&
         data.createdAt is timestamp;
     }

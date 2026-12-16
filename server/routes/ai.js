@@ -1,12 +1,21 @@
 import express from 'express';
 import multer from 'multer';
 import { verifyFirebaseToken } from '../middleware/verifyFirebaseToken.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
+const aiRateLimit = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30 });
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype || file.mimetype.startsWith('audio/') || file.mimetype === 'application/octet-stream') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only audio files are accepted for transcription.'));
+    }
+  },
 });
 
 const ALLOWED_VISIT_TYPES = [
@@ -120,7 +129,7 @@ export async function transcribeAudioWithGroq(buffer, mimeType, originalName, la
   };
 }
 
-router.post('/structure', verifyFirebaseToken, async (req, res) => {
+router.post('/structure', verifyFirebaseToken, aiRateLimit, async (req, res) => {
   const note = String(req.body?.note || '').trim();
   const language = String(req.body?.language || 'en');
 
@@ -139,7 +148,7 @@ router.post('/structure', verifyFirebaseToken, async (req, res) => {
   }
 });
 
-router.post('/transcribe', verifyFirebaseToken, upload.single('audio'), async (req, res) => {
+router.post('/transcribe', verifyFirebaseToken, aiRateLimit, upload.single('audio'), async (req, res) => {
   if (!req.file?.buffer?.length) {
     return res.status(400).json({ error: 'No audio recording received.' });
   }
