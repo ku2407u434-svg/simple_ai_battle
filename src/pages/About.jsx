@@ -1,25 +1,35 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { usePreferences } from '../context/PreferencesContext';
-import { WarliGatheredCircle } from '../components/heritage/WarliArt';
+import { useStaggerList } from '../components/motion/GsapAnimations';
 
 export default function About() {
   const { t } = usePreferences();
+  const cardsRef = useRef(null);
+  useStaggerList(cardsRef, []);
 
   return (
-    <div className="page reading-col">
+    <div className="page about-col">
       <section className="section-intro">
         <h1>{t.about.title}</h1>
         <p className="lead">{t.about.lead}</p>
       </section>
 
-      <section className="about-art-row">
-        <WarliGatheredCircle label={t.about.warliAlt} />
-        <aside className="card attribution-box">
-          <p>{t.about.warliCredit}</p>
-        </aside>
+      <section className="card about-art-card">
+        <img
+          src="/images/warli-heritage.webp"
+          alt={t.about.warliAlt}
+          width={760}
+          height={540}
+          loading="lazy"
+          className="about-warli-img"
+        />
+        <p className="muted" style={{ fontSize: 'var(--text-sm)', margin: 0 }}>
+          {t.about.warliCredit}
+        </p>
       </section>
 
-      <section className="grid-3">
+      <section ref={cardsRef} className="about-cards">
         {t.about.cards.map((card) => (
           <article key={card.title} className="card">
             <h2>{card.title}</h2>
@@ -38,7 +48,13 @@ export default function About() {
           muted
           playsInline
           preload="metadata"
-          style={{ width: '100%', maxWidth: '560px', borderRadius: '8px', marginTop: '0.5rem', display: 'block' }}
+          style={{
+            width: '100%',
+            maxWidth: '640px',
+            borderRadius: '18px',
+            marginTop: '0.75rem',
+            display: 'block',
+          }}
         />
       </section>
 

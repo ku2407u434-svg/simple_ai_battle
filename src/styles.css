@@ -1212,3 +1212,29 @@ p:last-child {
   border-color: var(--color-success);
   background: var(--color-success-bg);
 }
+
+.about-col {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.about-art-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.about-warli-img {
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 18px;
+  display: block;
+}
+
+.about-cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
