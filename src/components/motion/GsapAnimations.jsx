@@ -78,3 +78,22 @@ export function useStaggerList(ref, deps = []) {
     return () => mm.revert();
   }, deps);
 }
+
+export function useWarliEntrance(ref) {
+  useEffect(() => {
+    const container = ref.current;
+    if (!container) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const motifs = container.querySelectorAll('.warli-motif');
+      if (!motifs.length) return;
+      gsap.fromTo(
+        motifs,
+        { autoAlpha: 0, y: 8 },
+        { autoAlpha: 1, y: 0, duration: 0.5, stagger: 0.07, ease: 'power2.out', clearProps: 'transform' }
+      );
+    });
+    return () => mm.revert();
+  }, []);
+}

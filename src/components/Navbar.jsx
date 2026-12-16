@@ -41,7 +41,7 @@ export default function Navbar() {
   ];
 
   const themeIcon =
-    theme === 'dark' ? <Sun size={18} /> : theme === 'hc' ? <Contrast size={18} /> : <Moon size={18} />;
+    theme === 'dark' ? <Sun size={16} /> : theme === 'hc' ? <Contrast size={16} /> : <Moon size={16} />;
 
   const themeLabel =
     theme === 'light'
@@ -50,79 +50,75 @@ export default function Navbar() {
         ? 'Theme: Dark (switch to High Contrast)'
         : 'Theme: High Contrast (switch to Light)';
 
-  return (
+  const leading = (
+    <Link to="/" className="brand">
+      <DurgaEyeMark />
+      <span className="brand-name">{t.brand}</span>
+    </Link>
+  );
+
+  const trailing = (
     <>
-      <header className="navbar navbar-heritage">
-        <div className="container navbar-inner">
-          <Link to="/" className="brand">
-            <DurgaEyeMark />
-            <span className="brand-name">{t.brand}</span>
-          </Link>
+      <div className="segmented" role="group" aria-label={t.a11y.language}>
+        {LANGS.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            className={lang === l.code ? 'active' : ''}
+            aria-label={l.name}
+            aria-pressed={lang === l.code}
+            onClick={() => setLang(l.code)}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
 
-          <div className="nav-controls">
-            <div className="segmented" role="group" aria-label={t.a11y.language}>
-              {LANGS.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  className={lang === l.code ? 'active' : ''}
-                  aria-label={l.name}
-                  aria-pressed={lang === l.code}
-                  onClick={() => setLang(l.code)}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
+      <button
+        type="button"
+        className="icon-btn icon-btn-compact"
+        aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
+        onClick={cycleFontScale}
+      >
+        <span className="aa-label">
+          {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
+        </span>
+      </button>
 
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`Text size ${Math.round(Number(fontScale) * 100)}%`}
-              onClick={cycleFontScale}
-            >
-              <span className="aa-label">
-                {fontScale === '1' ? 'Aa' : fontScale === '1.15' ? 'Aa+' : 'Aa++'}
-              </span>
-            </button>
+      <button
+        type="button"
+        className="icon-btn icon-btn-compact"
+        aria-label={themeLabel}
+        onClick={cycleTheme}
+      >
+        {themeIcon}
+      </button>
 
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={themeLabel}
-              onClick={cycleTheme}
-            >
-              {themeIcon}
-            </button>
-
-            {user ? (
-              <div className="auth-pill">
-                <span className="auth-name">
-                  <User size={15} aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {profile?.name || user.displayName || user.email}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="btn-ghost-sm"
-                  onClick={handleLogout}
-                  aria-label={t.nav.logout}
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                  <span className="hidden sm:inline">{t.nav.logout}</span>
-                </button>
-              </div>
-            ) : (
-              <Link to="/login" className="btn btn-primary btn-sm">
-                {t.nav.login}
-              </Link>
-            )}
-          </div>
+      {user ? (
+        <div className="auth-pill">
+          <span className="auth-name">
+            <User size={14} aria-hidden="true" />
+            <span className="hidden xl:inline">
+              {profile?.name || user.displayName || user.email}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="btn-ghost-sm"
+            onClick={handleLogout}
+            aria-label={t.nav.logout}
+          >
+            <LogOut size={14} aria-hidden="true" />
+            <span className="hidden xl:inline">{t.nav.logout}</span>
+          </button>
         </div>
-      </header>
-
-      <NavBar items={navItems} />
+      ) : (
+        <Link to="/login" className="btn btn-primary btn-sm">
+          {t.nav.login}
+        </Link>
+      )}
     </>
   );
+
+  return <NavBar items={navItems} leading={leading} trailing={trailing} />;
 }

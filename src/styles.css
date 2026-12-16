@@ -95,8 +95,15 @@ a {
 
 .main-content {
   flex: 1;
-  padding-top: 2rem;
-  padding-bottom: 6rem;
+  padding-top: 1.5rem;
+  padding-bottom: 6.5rem;
+}
+
+@media (min-width: 768px) {
+  .main-content {
+    padding-top: 6.5rem;
+    padding-bottom: 3.5rem;
+  }
 }
 
 /* Navbar & Laal Paar Double Border */
@@ -817,7 +824,25 @@ p:last-child {
   font-size: 0.9rem;
 }
 
-/* Tubelight floating navbar lamp tokens */
+.icon-btn-compact {
+  min-width: 38px;
+  min-height: 38px;
+}
+
+.laal-paar-svg {
+  display: block;
+  width: 100%;
+  color: var(--color-red);
+}
+
+.heritage-hero-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.heritage-hero-body {
+  padding: 1.75rem 1.5rem 1.25rem;
+}
 .tubelight-idle {
   color: var(--color-text-muted);
 }
